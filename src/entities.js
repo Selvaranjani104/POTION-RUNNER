@@ -107,10 +107,12 @@ export class Enemy extends RectObject {
     this.range = range;
     this.speed = speed;
     this.phase = Math.random() * Math.PI * 2;
+    this.elapsed = 0;
   }
 
   update(dt) {
-    const displacement = Math.sin(performance.now() / 1000 * this.speed / 60 + this.phase) * this.range;
+    this.elapsed += dt;
+    const displacement = Math.sin(this.elapsed * this.speed / 60 + this.phase) * this.range;
     if (this.axis === "x") {
       this.x = this.startX + displacement;
     } else {
