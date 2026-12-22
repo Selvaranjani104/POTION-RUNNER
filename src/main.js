@@ -18,6 +18,22 @@ startButton.addEventListener("click", () => {
 
 pauseButton.addEventListener("click", () => game.togglePause());
 
+for (const button of document.querySelectorAll("[data-control]")) {
+  const code = button.dataset.control;
+  const press = (event) => {
+    event.preventDefault();
+    input.press(code);
+  };
+  const release = (event) => {
+    event.preventDefault();
+    input.release(code);
+  };
+  button.addEventListener("pointerdown", press);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("pointerleave", release);
+}
+
 window.addEventListener("keydown", (event) => {
   if (event.code === "KeyP") game.togglePause();
   if (event.code === "KeyR" && (game.state === GameState.GAME_OVER || game.state === GameState.VICTORY)) {

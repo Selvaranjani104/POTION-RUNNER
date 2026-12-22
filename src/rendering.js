@@ -2,6 +2,11 @@ export class RenderingSystem {
   constructor(canvas) {
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
+    this.logicalWidth = 960;
+    this.logicalHeight = 540;
+    this.pixelRatio = 1;
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
     this.colors = {
       ink950: "#090617",
       ink900: "#100b24",
@@ -17,21 +22,38 @@ export class RenderingSystem {
     };
   }
 
+  resize() {
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+    this.canvas.width = Math.round(this.logicalWidth * this.pixelRatio);
+    this.canvas.height = Math.round(this.logicalHeight * this.pixelRatio);
+    this.context.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    this.context.imageSmoothingEnabled = true;
+    this.context.imageSmoothingQuality = "high";
+  }
+
+  clientToWorld(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) * (this.logicalWidth / rect.width),
+      y: (clientY - rect.top) * (this.logicalHeight / rect.height),
+    };
+  }
+
   clear(accent) {
-    const gradient = this.context.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+    const gradient = this.context.createLinearGradient(0, 0, this.logicalWidth, this.logicalHeight);
     gradient.addColorStop(0, "#100a25");
     gradient.addColorStop(1, accent);
     this.context.fillStyle = gradient;
-    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
   }
 
   drawGrid() {
     this.context.fillStyle = "rgba(255, 255, 255, 0.025)";
-    for (let x = 0; x < this.canvas.width; x += 40) {
-      this.context.fillRect(x, 0, 1, this.canvas.height);
+    for (let x = 0; x < this.logicalWidth; x += 40) {
+      this.context.fillRect(x, 0, 1, this.logicalHeight);
     }
-    for (let y = 0; y < this.canvas.height; y += 40) {
-      this.context.fillRect(0, y, this.canvas.width, 1);
+    for (let y = 0; y < this.logicalHeight; y += 40) {
+      this.context.fillRect(0, y, this.logicalWidth, 1);
     }
   }
 
@@ -96,11 +118,11 @@ export class RenderingSystem {
 
   drawHud(levelIndex, levelName, score, potionCount, portalActive) {
     this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
-    this.context.fillRect(0, 0, this.canvas.width, 68);
+    this.context.fillRect(0, 0, this.logicalWidth, 68);
     this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
     this.context.beginPath();
     this.context.moveTo(24, 67);
-    this.context.lineTo(this.canvas.width - 24, 67);
+    this.context.lineTo(this.logicalWidth - 24, 67);
     this.context.stroke();
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 17px Inter, system-ui, sans-serif";
@@ -111,7 +133,7 @@ export class RenderingSystem {
     this.context.textAlign = "right";
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 15px Inter, system-ui, sans-serif";
-    this.context.fillText(`POTIONS ${potionCount}  •  SCORE ${score}`, this.canvas.width - 24, 38);
+    this.context.fillText(`POTIONS ${potionCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
     this.context.textAlign = "left";
     if (!portalActive) {
       this.context.fillStyle = this.colors.mist;

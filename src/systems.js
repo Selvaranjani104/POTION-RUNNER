@@ -10,6 +10,14 @@ export class InputManager {
     window.addEventListener("keyup", (event) => this.keys.delete(event.code));
   }
 
+  press(code) {
+    this.keys.add(code);
+  }
+
+  release(code) {
+    this.keys.delete(code);
+  }
+
   getDirection() {
     return {
       x: (this.keys.has("ArrowRight") || this.keys.has("KeyD") ? 1 : 0)

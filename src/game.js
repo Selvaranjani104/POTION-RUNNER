@@ -53,7 +53,10 @@ export class Game {
 
   update(dt) {
     if (this.state === GameState.PLAYING) {
-      this.player.update(dt, this.input, this.renderer.canvas);
+      this.player.update(dt, this.input, {
+        width: this.renderer.logicalWidth,
+        height: this.renderer.logicalHeight,
+      });
       CollisionSystem.resolveWalls(this.player, this.levels.walls);
 
       for (const enemy of this.levels.enemies) {
@@ -111,17 +114,19 @@ export class Game {
 
   drawCenteredMessage(title, subtitle) {
     const context = this.renderer.context;
+    const width = this.renderer.logicalWidth;
+    const height = this.renderer.logicalHeight;
     context.fillStyle = "rgba(9, 6, 23, 0.82)";
-    context.fillRect(0, 64, this.renderer.canvas.width, this.renderer.canvas.height - 64);
+    context.fillRect(0, 64, width, height - 64);
     context.textAlign = "center";
     context.fillStyle = "rgba(247, 241, 221, 0.98)";
     context.font = "700 42px Georgia, 'Times New Roman', serif";
-    context.fillText(title, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 - 4);
+    context.fillText(title, width / 2, height / 2 - 4);
     context.fillStyle = "#a68cff";
-    context.fillRect(this.renderer.canvas.width / 2 - 38, this.renderer.canvas.height / 2 + 18, 76, 2);
+    context.fillRect(width / 2 - 38, height / 2 + 18, 76, 2);
     context.fillStyle = "#bbb5cf";
     context.font = "700 17px Inter, system-ui, sans-serif";
-    context.fillText(subtitle, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 + 58);
+    context.fillText(subtitle, width / 2, height / 2 + 58);
     context.textAlign = "left";
   }
 }

@@ -35,6 +35,7 @@ body {
   margin: 0;
   display: grid;
   place-items: center;
+  overscroll-behavior: none;
   background:
     radial-gradient(circle at 18% 12%, rgba(124, 92, 255, 0.2), transparent 26rem),
     radial-gradient(circle at 82% 88%, rgba(220, 191, 84, 0.07), transparent 24rem),
@@ -160,6 +161,7 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  touch-action: none;
 }
 
 .overlay {
@@ -257,5 +259,45 @@ kbd {
 @media (max-width: 600px) {
   .controls {
     gap: 10px;
+  }
+}
+
+.touch-controls {
+  display: none;
+  width: 168px;
+  margin: 12px 0;
+  user-select: none;
+  touch-action: none;
+}
+
+.touch-controls button {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.touch-controls > button {
+  margin: 0 auto;
+}
+
+.touch-controls > div {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .touch-controls {
+    display: grid;
+    justify-items: center;
+    margin-inline: auto;
+  }
+
+  .controls {
+    display: none;
   }
 }
