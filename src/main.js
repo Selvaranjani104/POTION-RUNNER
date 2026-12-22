@@ -21,6 +21,7 @@ function setMenuVisibility(isVisible) {
 }
 
 function showMenu(view = "main") {
+  input.clear();
   game.returnToMenu();
   setMenuVisibility(true);
   for (const section of document.querySelectorAll("[data-menu-view]")) {
@@ -31,6 +32,7 @@ function showMenu(view = "main") {
 }
 
 function startGame(levelIndex = 0) {
+  input.clear();
   game.start(levelIndex);
   setMenuVisibility(false);
 }
@@ -78,19 +80,24 @@ for (const button of document.querySelectorAll("[data-control]")) {
   const code = button.dataset.control;
   const press = (event) => {
     event.preventDefault();
-    input.press(code);
+    input.press(code, event.pointerId);
+    if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   };
   const release = (event) => {
     event.preventDefault();
-    input.release(code);
+    input.release(code, event.pointerId);
   };
   button.addEventListener("pointerdown", press);
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);
-  button.addEventListener("pointerleave", release);
+  button.addEventListener("lostpointercapture", release);
 }
 
+window.addEventListener("pointerup", (event) => input.releasePointer(event.pointerId));
+window.addEventListener("pointercancel", (event) => input.releasePointer(event.pointerId));
+
 window.addEventListener("keydown", (event) => {
+  if (event.repeat) return;
   if (event.code === "KeyP") game.togglePause();
   if (event.code === "Escape" && game.state !== GameState.MENU) showMenu();
   if (event.code === "KeyR" && (game.state === GameState.GAME_OVER || game.state === GameState.VICTORY)) {

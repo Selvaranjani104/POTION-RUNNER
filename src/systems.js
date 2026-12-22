@@ -1,29 +1,53 @@
 export class InputManager {
   constructor() {
-    this.keys = new Set();
+    this.keyboardKeys = new Set();
+    this.pointerKeys = new Map();
     window.addEventListener("keydown", (event) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(event.code)) {
         event.preventDefault();
-        this.keys.add(event.code);
+        this.keyboardKeys.add(event.code);
       }
     });
-    window.addEventListener("keyup", (event) => this.keys.delete(event.code));
+    window.addEventListener("keyup", (event) => this.keyboardKeys.delete(event.code));
+    window.addEventListener("blur", () => this.clear());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.clear();
+    });
   }
 
-  press(code) {
-    this.keys.add(code);
+  press(code, pointerId = "direct") {
+    this.pointerKeys.set(pointerId, code);
   }
 
-  release(code) {
-    this.keys.delete(code);
+  release(code, pointerId = "direct") {
+    if (this.pointerKeys.get(pointerId) === code) {
+      this.pointerKeys.delete(pointerId);
+    }
+  }
+
+  releasePointer(pointerId) {
+    this.pointerKeys.delete(pointerId);
+  }
+
+  clear() {
+    this.keyboardKeys.clear();
+    this.pointerKeys.clear();
+  }
+
+  isPressed(code) {
+    if (this.keyboardKeys.has(code)) return true;
+    for (const activeCode of this.pointerKeys.values()) {
+      if (activeCode === code) return true;
+    }
+    return false;
   }
 
   getDirection() {
     return {
-      x: (this.keys.has("ArrowRight") || this.keys.has("KeyD") ? 1 : 0)
-        - (this.keys.has("ArrowLeft") || this.keys.has("KeyA") ? 1 : 0),
-      y: (this.keys.has("ArrowDown") || this.keys.has("KeyS") ? 1 : 0)
-        - (this.keys.has("ArrowUp") || this.keys.has("KeyW") ? 1 : 0),
+      x: (this.isPressed("ArrowRight") || this.isPressed("KeyD") ? 1 : 0)
+        - (this.isPressed("ArrowLeft") || this.isPressed("KeyA") ? 1 : 0),
+      y: (this.isPressed("ArrowDown") || this.isPressed("KeyS") ? 1 : 0)
+        - (this.isPressed("ArrowUp") || this.isPressed("KeyW") ? 1 : 0),
     };
   }
 }
