@@ -9,8 +9,17 @@
   <body>
     <main class="game-shell">
       <header class="game-header">
-        <h1>Potion Runner</h1>
-        <button id="pause-button" type="button">Pause</button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><span>P</span></span>
+          <div>
+            <p class="brand-kicker">Arcane Trials</p>
+            <h1>Potion Runner</h1>
+          </div>
+        </div>
+        <button class="button button-secondary" id="pause-button" type="button">
+          <span aria-hidden="true">Ⅱ</span>
+          <span>Pause</span>
+        </button>
       </header>
 
       <section class="game-frame" aria-label="Potion Runner game">
@@ -19,10 +28,14 @@
         </canvas>
         <div id="start-screen" class="overlay">
           <div class="overlay-card">
+            <span class="overlay-rune" aria-hidden="true"><span>✦</span></span>
             <p class="eyebrow">Five enchanted trials</p>
             <h2>Gather every potion</h2>
-            <p>Move with WASD or arrow keys. Avoid enemies and reach the portal.</p>
-            <button id="start-button" type="button">Start Run</button>
+            <p class="overlay-copy">Move with WASD or arrow keys. Avoid enemies and reach the portal.</p>
+            <button class="button button-primary" id="start-button" type="button">
+              <span>Start Run</span>
+              <span aria-hidden="true">→</span>
+            </button>
           </div>
         </div>
       </section>

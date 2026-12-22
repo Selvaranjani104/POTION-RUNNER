@@ -40,10 +40,10 @@ export class Game {
   togglePause() {
     if (this.state === GameState.PLAYING) {
       this.state = GameState.PAUSED;
-      this.pauseButton.textContent = "Resume";
+      this.pauseButton.innerHTML = '<span aria-hidden="true">▶</span><span>Resume</span>';
     } else if (this.state === GameState.PAUSED) {
       this.state = GameState.PLAYING;
-      this.pauseButton.textContent = "Pause";
+      this.pauseButton.innerHTML = '<span aria-hidden="true">Ⅱ</span><span>Pause</span>';
     }
   }
 
@@ -111,15 +111,17 @@ export class Game {
 
   drawCenteredMessage(title, subtitle) {
     const context = this.renderer.context;
-    context.fillStyle = "rgba(8, 5, 24, 0.72)";
+    context.fillStyle = "rgba(9, 6, 23, 0.82)";
     context.fillRect(0, 64, this.renderer.canvas.width, this.renderer.canvas.height - 64);
     context.textAlign = "center";
-    context.fillStyle = "#ffffff";
-    context.font = "800 42px Inter, system-ui, sans-serif";
-    context.fillText(title, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2);
-    context.fillStyle = "#c8c0df";
-    context.font = "700 18px Inter, system-ui, sans-serif";
-    context.fillText(subtitle, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 + 38);
+    context.fillStyle = "rgba(247, 241, 221, 0.98)";
+    context.font = "700 42px Georgia, 'Times New Roman', serif";
+    context.fillText(title, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 - 4);
+    context.fillStyle = "#a68cff";
+    context.fillRect(this.renderer.canvas.width / 2 - 38, this.renderer.canvas.height / 2 + 18, 76, 2);
+    context.fillStyle = "#bbb5cf";
+    context.font = "700 17px Inter, system-ui, sans-serif";
+    context.fillText(subtitle, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 + 58);
     context.textAlign = "left";
   }
 }
