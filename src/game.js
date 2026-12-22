@@ -55,9 +55,15 @@ export class Game {
 
   loseLife() {
     this.state = GameState.GAME_OVER;
+    this.player.isMoving = false;
+    this.player.moveX = 0;
+    this.player.moveY = 0;
   }
 
   update(dt) {
+    if (this.state === GameState.PLAYING || this.state === GameState.LEVEL_COMPLETE) {
+      this.player.updateAnimation(dt);
+    }
     if (this.state === GameState.PLAYING) {
       this.player.update(dt, this.input, {
         width: this.renderer.logicalWidth,
@@ -75,12 +81,14 @@ export class Game {
       for (const potion of this.levels.potions) {
         if (potion.active && CollisionSystem.intersects(this.player, potion)) {
           potion.active = false;
+          this.player.collectPotion();
           this.score.collectPotion();
         }
       }
 
       if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
         this.score.enterPortal();
+        this.player.beginDelivery(this.levels.portal);
         this.state = GameState.LEVEL_COMPLETE;
         this.levelTransitionTimer = 1.2;
       }

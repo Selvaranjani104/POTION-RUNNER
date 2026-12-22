@@ -11,10 +11,14 @@ Potion Runner is a dependency-free HTML5 Canvas game.
 
 ## Modules
 
-- `src/entities.js`: player, enemies, potions, portal, and shared object data.
+- `src/entities.js`: player, enemies, potions, portal, and shared object data. The player tracks facing, gait, carried potions, and delivery state.
 - `src/levels.js`: level definitions and level loading for all five stages.
 - `src/systems.js`: keyboard input, collision detection, wall resolution, and scoring.
 - `src/rendering.js`: Canvas drawing and HUD rendering.
+
+The player keeps one consistent silhouette and palette across levels. `Player` tracks facing, movement, carried potion count, and delivery progress; the renderer uses those values for directional, idle, walk, carry, and portal-delivery poses.
+
+The player character is drawn from vector shapes in `RenderingSystem`, so its hood, cloak, trim, and potion styling stay consistent across all levels. Animation state is driven by the player's movement and collection/delivery events.
 
 ## State Flow
 

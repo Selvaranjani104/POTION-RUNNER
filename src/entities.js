@@ -23,17 +23,70 @@ export class Player extends RectObject {
     this.speed = 220;
     this.moveX = 0;
     this.moveY = 0;
+    this.facing = "down";
+    this.isMoving = false;
+    this.animationTime = 0;
+    this.carriedPotions = 0;
+    this.deliveryTime = null;
+  }
+
+  resetForLevel(x, y) {
+    this.x = x;
+    this.y = y;
+    this.moveX = 0;
+    this.moveY = 0;
+    this.facing = "down";
+    this.isMoving = false;
+    this.animationTime = 0;
+    this.carriedPotions = 0;
+    this.deliveryTime = null;
+  }
+
+  updateAnimation(dt) {
+    this.animationTime += dt;
+    if (this.deliveryTime !== null) {
+      this.deliveryTime += dt;
+    }
   }
 
   update(dt, input, bounds) {
     const direction = input.getDirection();
-    const length = Math.hypot(direction.x, direction.y) || 1;
-    this.moveX = direction.x / length;
-    this.moveY = direction.y / length;
+    const length = Math.hypot(direction.x, direction.y);
+    this.isMoving = length > 0;
+
+    if (this.isMoving) {
+      this.moveX = direction.x / length;
+      this.moveY = direction.y / length;
+      if (Math.abs(direction.x) > Math.abs(direction.y)) {
+        this.facing = direction.x > 0 ? "right" : "left";
+      } else {
+        this.facing = direction.y > 0 ? "down" : "up";
+      }
+    } else {
+      this.moveX = 0;
+      this.moveY = 0;
+    }
+
     this.x += this.moveX * this.speed * dt;
     this.y += this.moveY * this.speed * dt;
     this.x = Math.max(0, Math.min(bounds.width - this.width, this.x));
     this.y = Math.max(0, Math.min(bounds.height - this.height, this.y));
+  }
+
+  collectPotion() {
+    this.carriedPotions += 1;
+  }
+
+  beginDelivery(target) {
+    const dx = target.centerX - this.centerX;
+    const dy = target.centerY - this.centerY;
+    this.facing = Math.abs(dx) > Math.abs(dy)
+      ? dx > 0 ? "right" : "left"
+      : dy > 0 ? "down" : "up";
+    this.isMoving = false;
+    this.moveX = 0;
+    this.moveY = 0;
+    this.deliveryTime = 0;
   }
 }
 

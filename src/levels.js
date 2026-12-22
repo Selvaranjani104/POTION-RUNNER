@@ -75,8 +75,7 @@ export class LevelManager {
   load(index) {
     this.index = index;
     const level = LEVELS[index];
-    this.player.x = level.player.x;
-    this.player.y = level.player.y;
+    this.player.resetForLevel(level.player.x, level.player.y);
     this.walls = level.walls.map((item) => ({ ...item }));
     this.enemies = level.enemies.map((item) => new Enemy(item));
     this.potions = level.potions.map(([x, y]) => new Potion(x, y));
