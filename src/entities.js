@@ -26,7 +26,7 @@ export class Player extends RectObject {
     this.facing = "down";
     this.isMoving = false;
     this.animationTime = 0;
-    this.carriedPotions = 0;
+    this.carriedPotions = [];
     this.deliveryTime = null;
   }
 
@@ -38,7 +38,7 @@ export class Player extends RectObject {
     this.facing = "down";
     this.isMoving = false;
     this.animationTime = 0;
-    this.carriedPotions = 0;
+    this.carriedPotions = [];
     this.deliveryTime = null;
   }
 
@@ -73,8 +73,16 @@ export class Player extends RectObject {
     this.y = Math.max(0, Math.min(bounds.height - this.height, this.y));
   }
 
-  collectPotion() {
-    this.carriedPotions += 1;
+  collectPotion(potion) {
+    if (!potion.pickUp()) return false;
+    this.carriedPotions.push(potion);
+    return true;
+  }
+
+  dropPotions() {
+    const potions = this.carriedPotions;
+    this.carriedPotions = [];
+    return potions;
   }
 
   beginDelivery(target) {
@@ -112,10 +120,117 @@ export class Enemy extends RectObject {
 }
 
 export class Potion extends RectObject {
-  constructor(x, y) {
-    super({ x, y, width: 24, height: 30, kind: "potion" });
+  constructor(x, y, type = "moonwell") {
+    super({ x, y, width: 26, height: 32, kind: "potion" });
+    this.type = type;
+    this.state = PotionState.AVAILABLE;
+    this.stability = 1;
+    this.hasBeenCollected = false;
+    this.animationTime = Math.random() * Math.PI * 2;
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.dropAge = 0;
+    this.deliveryAge = 0;
+  }
+
+  get canPickup() {
+    return this.state === PotionState.AVAILABLE || this.state === PotionState.STABLE;
+  }
+
+  pickUp() {
+    if (!this.canPickup) return false;
+    this.state = PotionState.CARRIED;
+    this.active = false;
+    this.hasBeenCollected = true;
+    return true;
+  }
+
+  drop(centerX, centerY, velocityX, velocityY) {
+    this.x = centerX - this.width / 2;
+    this.y = centerY - this.height / 2;
+    this.state = PotionState.DROPPED;
+    this.active = true;
+    this.stability = 0;
+    this.dropAge = 0;
+    this.velocityX = velocityX;
+    this.velocityY = velocityY;
+  }
+
+  beginDelivery(startX, startY, target, delay = 0) {
+    this.x = startX - this.width / 2;
+    this.y = startY - this.height / 2;
+    this.state = PotionState.DELIVERING;
+    this.active = false;
+    this.deliveryStartX = this.x;
+    this.deliveryStartY = this.y;
+    this.deliveryTargetX = target.centerX - this.width / 2;
+    this.deliveryTargetY = target.centerY - this.height / 2;
+    this.deliveryAge = -delay;
+  }
+
+  update(dt, bounds) {
+    this.animationTime += dt;
+    if (this.state === PotionState.DROPPED) {
+      this.dropAge += dt;
+      this.velocityY += 600 * dt;
+      this.velocityX *= Math.max(0, 1 - dt * 1.8);
+      this.x += this.velocityX * dt;
+      this.y += this.velocityY * dt;
+
+      const floor = bounds.height - this.height - 8;
+      if (this.y >= floor) {
+        this.y = floor;
+        if (Math.abs(this.velocityY) > 85 && this.dropAge < 0.8) {
+          this.velocityY *= -0.28;
+        } else {
+          this.velocityY = 0;
+        }
+      }
+
+      if (this.x < 0 || this.x > bounds.width - this.width) {
+        this.x = Math.max(0, Math.min(bounds.width - this.width, this.x));
+        this.velocityX *= -0.35;
+      }
+
+      const grounded = this.y >= floor && this.velocityY === 0;
+      this.stability = grounded
+        ? Math.min(this.stability + dt / 0.35, 1)
+        : Math.max(this.stability - dt * 2, 0);
+      if (this.stability >= 1) {
+        this.state = PotionState.STABLE;
+        this.velocityX = 0;
+        this.velocityY = 0;
+      }
+    } else if (this.state === PotionState.DELIVERING) {
+      this.deliveryAge += dt;
+      const progress = Math.max(0, Math.min(this.deliveryAge / 0.72, 1));
+      const eased = 1 - (1 - progress) ** 3;
+      this.x = this.deliveryStartX + (this.deliveryTargetX - this.deliveryStartX) * eased;
+      this.y = this.deliveryStartY + (this.deliveryTargetY - this.deliveryStartY) * eased
+        - Math.sin(progress * Math.PI) * 32;
+      if (progress === 1) {
+        this.state = PotionState.DELIVERED;
+      }
+    }
   }
 }
+
+export const PotionState = Object.freeze({
+  AVAILABLE: "available",
+  CARRIED: "carried",
+  DROPPED: "dropped",
+  STABLE: "stable",
+  DELIVERING: "delivering",
+  DELIVERED: "delivered",
+});
+
+export const POTION_TYPES = Object.freeze({
+  moonwell: { name: "Moonwell", liquid: "#66d9e8", stopper: "#f0df9b", highlight: "#c5fbff", form: "round" },
+  ember: { name: "Ember", liquid: "#ff845d", stopper: "#f5cf7a", highlight: "#ffd0a1", form: "flask" },
+  verdant: { name: "Verdant", liquid: "#83d66e", stopper: "#e5dc9a", highlight: "#d7ffc0", form: "square" },
+  starlight: { name: "Starlight", liquid: "#9b78ff", stopper: "#f1df8a", highlight: "#e4d7ff", form: "tall" },
+  rose: { name: "Rose", liquid: "#ed75b1", stopper: "#f3d8a4", highlight: "#ffd1e7", form: "round" },
+});
 
 export class Portal extends RectObject {
   constructor(x, y) {

@@ -1,4 +1,4 @@
-import { Player } from "./entities.js";
+import { Player, PotionState } from "./entities.js";
 import { LEVELS, LevelManager } from "./levels.js";
 import { CollisionSystem, ScoreManager } from "./systems.js";
 import { RenderingSystem } from "./rendering.js";
@@ -13,20 +13,27 @@ export const GameState = Object.freeze({
 });
 
 export class Game {
-  constructor({ canvas, input, overlay, pauseButton }) {
+  constructor({ canvas, input, overlay, pauseButton, dropButton }) {
     this.renderer = new RenderingSystem(canvas);
     this.input = input;
     this.overlay = overlay;
     this.pauseButton = pauseButton;
+    this.dropButton = dropButton;
     this.player = new Player(60, 250);
     this.levels = new LevelManager(this.player);
     this.score = new ScoreManager();
     this.state = GameState.MENU;
     this.levelTransitionTimer = 0;
+    this.dropNoticeTimer = 0;
+    this.dropNotice = "";
+    this.lastDeliveredCount = 0;
   }
 
   start(levelIndex = 0) {
     this.score.reset();
+    this.dropNoticeTimer = 0;
+    this.dropNotice = "";
+    this.lastDeliveredCount = 0;
     const selectedLevel = Number.isInteger(levelIndex) ? levelIndex : 0;
     this.levels.index = Math.max(0, Math.min(LEVELS.length - 1, selectedLevel));
     this.loadLevel();
@@ -60,11 +67,36 @@ export class Game {
     this.player.moveY = 0;
   }
 
+  dropPotions() {
+    if (this.state !== GameState.PLAYING || this.player.carriedPotions.length === 0) return false;
+
+    const potions = this.player.dropPotions();
+    this.dropNotice = `Dropped ${potions.length} potion${potions.length === 1 ? "" : "s"} — let them settle, then collect again`;
+    this.dropNoticeTimer = 2.2;
+    potions.forEach((potion, index) => {
+      const angle = -Math.PI / 2 + index * (Math.PI * 2 / potions.length);
+      potion.drop(
+        this.player.centerX,
+        this.player.centerY,
+        Math.cos(angle) * 125,
+        Math.sin(angle) * 125 - 25,
+      );
+    });
+    return true;
+  }
+
   update(dt) {
     if (this.state === GameState.PLAYING || this.state === GameState.LEVEL_COMPLETE) {
       this.player.updateAnimation(dt);
+      for (const potion of this.levels.potions) {
+        potion.update(dt, {
+          width: this.renderer.logicalWidth,
+          height: this.renderer.logicalHeight,
+        });
+      }
     }
     if (this.state === GameState.PLAYING) {
+      this.dropNoticeTimer = Math.max(0, this.dropNoticeTimer - dt);
       this.player.update(dt, this.input, {
         width: this.renderer.logicalWidth,
         height: this.renderer.logicalHeight,
@@ -75,22 +107,36 @@ export class Game {
         enemy.update(dt);
         if (CollisionSystem.intersects(this.player, enemy)) {
           this.loseLife();
+          break;
         }
       }
 
-      for (const potion of this.levels.potions) {
-        if (potion.active && CollisionSystem.intersects(this.player, potion)) {
-          potion.active = false;
-          this.player.collectPotion();
-          this.score.collectPotion();
+      if (this.state === GameState.PLAYING) {
+        for (const potion of this.levels.potions) {
+          if (potion.canPickup && CollisionSystem.intersects(this.player, potion)) {
+            const firstPickup = !potion.hasBeenCollected;
+            if (this.player.collectPotion(potion) && firstPickup) {
+              this.score.collectPotion();
+            }
+          }
         }
-      }
 
-      if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
-        this.score.enterPortal();
-        this.player.beginDelivery(this.levels.portal);
-        this.state = GameState.LEVEL_COMPLETE;
-        this.levelTransitionTimer = 1.2;
+        if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
+          this.score.enterPortal();
+          this.lastDeliveredCount = this.player.carriedPotions.length;
+          this.player.carriedPotions.forEach((potion, index) => {
+            const offset = (index - (this.lastDeliveredCount - 1) / 2) * 9;
+            potion.beginDelivery(
+              this.player.centerX + offset,
+              this.player.centerY - 5,
+              this.levels.portal,
+              index * 0.045,
+            );
+          });
+          this.player.beginDelivery(this.levels.portal);
+          this.state = GameState.LEVEL_COMPLETE;
+          this.levelTransitionTimer = 1.4;
+        }
       }
     } else if (this.state === GameState.LEVEL_COMPLETE) {
       this.levelTransitionTimer -= dt;
@@ -116,13 +162,29 @@ export class Game {
     for (const potion of this.levels.potions) this.renderer.drawPotion(potion);
     this.renderer.drawPortal(this.levels.portal, this.levels.complete);
     this.renderer.drawPlayer(this.player);
+    if (this.player.deliveryTime === null) this.renderer.drawCarriedPotions(this.player);
 
-    const remaining = this.levels.potions.filter((potion) => potion.active).length;
-    this.renderer.drawHud(this.levels.index, level.name, this.score.score, remaining, this.levels.complete);
+    this.renderer.drawHud(
+      this.levels.index,
+      level.name,
+      this.score.score,
+      this.levels.remaining,
+      this.player.carriedPotions.length,
+      this.levels.complete,
+    );
+    if (this.dropNoticeTimer > 0) {
+      this.renderer.drawNotice(this.dropNotice);
+    }
+
+    if (this.dropButton) {
+      this.dropButton.disabled = this.state !== GameState.PLAYING || this.player.carriedPotions.length === 0;
+    }
 
     if (this.state === GameState.PAUSED) this.drawCenteredMessage("Paused", "Press P or Resume to continue");
     if (this.state === GameState.GAME_OVER) this.drawCenteredMessage("Caught!", "Press R to restart");
-    if (this.state === GameState.LEVEL_COMPLETE) this.drawCenteredMessage("Level Complete!", `Score: ${this.score.score}`);
+    if (this.state === GameState.LEVEL_COMPLETE) {
+      this.drawCenteredMessage("Delivery Confirmed", `${this.lastDeliveredCount} potions secured  •  +250 points`);
+    }
     if (this.state === GameState.VICTORY) this.drawCenteredMessage("Potion Master!", `Final score: ${this.score.score}`);
   }
 

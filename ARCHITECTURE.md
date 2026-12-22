@@ -18,6 +18,8 @@ Potion Runner is a dependency-free HTML5 Canvas game.
 
 The player keeps one consistent silhouette and palette across levels. `Player` tracks facing, movement, carried potion count, and delivery progress; the renderer uses those values for directional, idle, walk, carry, and portal-delivery poses.
 
+Potions have explicit `available`, `carried`, `dropped`, `stable`, `delivering`, and `delivered` states. Dropped bottles bounce and must settle before pickup; keyboard Q or the mobile Drop button releases the carried group. Potions are delivered to the portal with a visible confirmation.
+
 The player character is drawn from vector shapes in `RenderingSystem`, so its hood, cloak, trim, and potion styling stay consistent across all levels. Animation state is driven by the player's movement and collection/delivery events.
 
 ## State Flow

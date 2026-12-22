@@ -5,10 +5,11 @@ import { InputManager } from "./systems.js";
 const canvas = document.querySelector("#game-canvas");
 const overlay = document.querySelector("#start-screen");
 const pauseButton = document.querySelector("#pause-button");
+const dropButton = document.querySelector("#drop-button");
 const mainMenuButton = document.querySelector("#main-menu-button");
 const levelList = document.querySelector("#level-list");
 const input = new InputManager();
-const game = new Game({ canvas, input, overlay, pauseButton });
+const game = new Game({ canvas, input, overlay, pauseButton, dropButton });
 
 game.levels.load(0);
 game.render();
@@ -67,6 +68,7 @@ for (const button of document.querySelectorAll("[data-menu-back]")) {
 
 pauseButton.addEventListener("click", () => game.togglePause());
 mainMenuButton.addEventListener("click", () => showMenu());
+dropButton.addEventListener("click", () => game.dropPotions());
 
 document.querySelector("#touch-setting").addEventListener("change", (event) => {
   document.querySelector(".touch-controls").classList.toggle("always-visible", event.target.checked);
@@ -99,6 +101,7 @@ window.addEventListener("pointercancel", (event) => input.releasePointer(event.p
 window.addEventListener("keydown", (event) => {
   if (event.repeat) return;
   if (event.code === "KeyP") game.togglePause();
+  if (event.code === "KeyQ") game.dropPotions();
   if (event.code === "Escape" && game.state !== GameState.MENU) showMenu();
   if (event.code === "KeyR" && (game.state === GameState.GAME_OVER || game.state === GameState.VICTORY)) {
     showMenu();

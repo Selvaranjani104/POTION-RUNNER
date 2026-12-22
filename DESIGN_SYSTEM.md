@@ -48,6 +48,8 @@ Panels use dark translucent Ink surfaces, thin violet borders, restrained highli
 
 The canvas uses a 16:9 frame with a dark arcane field, low-opacity grid, top HUD, and level-specific accent gradients. The player is gold, potions are violet, enemies are red, walls are slate-violet, and active portals are gold.
 
+Potion pickups have five distinct hues and silhouettes: Moonwell (cyan, rounded), Ember (coral, broad flask), Verdant (green, squared), Starlight (violet, tall), and Rose (pink, rounded). Carried vials appear above the player and are counted in the HUD. Dropped bottles use an amber stability ring while settling; a green ring and check indicate they are stable and collectible. Portal delivery animates the distinct bottles into the gate and confirms the delivered count.
+
 ## Fantasy Identity
 
 Use restrained rune-like marks, diamond or octagonal framing, manuscript-inspired display type, and magical gold/violet contrast. Avoid cartoon gradients, saturated borders, heavy outline effects, or more than one strong accent in a single view.

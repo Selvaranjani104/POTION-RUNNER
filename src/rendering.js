@@ -1,3 +1,5 @@
+import { POTION_TYPES, PotionState } from "./entities.js";
+
 export class RenderingSystem {
   constructor(canvas) {
     this.canvas = canvas;
@@ -73,7 +75,6 @@ export class RenderingSystem {
     const context = this.context;
     const angles = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
     const delivery = player.deliveryTime !== null;
-    const deliveryProgress = delivery ? Math.min(player.deliveryTime / 1.2, 1) : 0;
     const phase = player.animationTime * (player.isMoving ? 11 : 2);
     const bob = delivery ? 0 : player.isMoving ? Math.abs(Math.sin(phase)) * 1.5 : Math.sin(phase) * 0.6;
     const stride = player.isMoving ? Math.sin(phase) * 3 : Math.sin(phase) * 0.5;
@@ -134,7 +135,7 @@ export class RenderingSystem {
       context.quadraticCurveTo(-13, -9, -11, -15);
       context.moveTo(7, -1);
       context.quadraticCurveTo(13, -9, 11, -15);
-    } else if (player.carriedPotions > 0) {
+    } else if (player.carriedPotions.length > 0) {
       context.moveTo(-7, 0);
       context.quadraticCurveTo(-7, 4, -3, 5);
       context.moveTo(7, 0);
@@ -151,7 +152,7 @@ export class RenderingSystem {
     if (delivery) {
       context.arc(-11, -15, 2, 0, Math.PI * 2);
       context.arc(11, -15, 2, 0, Math.PI * 2);
-    } else if (player.carriedPotions > 0) {
+    } else if (player.carriedPotions.length > 0) {
       context.arc(-3, 5, 2, 0, Math.PI * 2);
       context.arc(3, 5, 2, 0, Math.PI * 2);
     } else {
@@ -192,55 +193,84 @@ export class RenderingSystem {
       context.fill();
     }
 
-    if (delivery) {
-      const vialCount = Math.min(player.carriedPotions, 4);
-      for (let index = 0; index < vialCount; index += 1) {
-        const spread = (index - (vialCount - 1) / 2) * 8;
-        const arc = Math.sin(deliveryProgress * Math.PI) * 12;
-        context.save();
-        context.globalAlpha = 1 - deliveryProgress;
-        context.translate(spread, -18 - deliveryProgress * 24 - arc);
-        context.rotate(spread * 0.025 + deliveryProgress * 0.4);
-        this.drawPotionVial(context, 0, 0, 0.55);
-        context.restore();
-      }
-      context.globalAlpha = 1;
-    } else if (player.carriedPotions > 0) {
-      const carryBob = player.isMoving ? Math.abs(Math.sin(phase)) * 1.2 : Math.sin(phase) * 0.8;
-      this.drawPotionVial(context, 0, 3 + carryBob, 0.62);
-      if (player.carriedPotions > 1) {
-        context.fillStyle = this.colors.parchment;
-        context.font = "700 7px Inter, system-ui, sans-serif";
-        context.textAlign = "center";
-        context.fillText(String(player.carriedPotions), 9, 11);
-        context.textAlign = "left";
-      }
-    }
-
     context.restore();
   }
 
-  drawPotionVial(context, x, y, scale = 1) {
+  drawCarriedPotions(player) {
+    const potions = player.carriedPotions;
+    if (potions.length === 0) return;
+
+    const context = this.context;
+    const visibleCount = Math.min(potions.length, 5);
+    const spacing = 9;
+    const bob = Math.sin(player.animationTime * (player.isMoving ? 11 : 2)) * 1.2;
+    const spread = (visibleCount - 1) * spacing / 2 + 5;
+    const x = Math.max(spread, Math.min(this.logicalWidth - spread, player.centerX));
+    const y = player.y < 100 ? player.y + player.height + 5 : player.y - 7;
+    context.save();
+    context.translate(x, y + bob);
+    for (let index = 0; index < visibleCount; index += 1) {
+      const offsetX = (index - (visibleCount - 1) / 2) * spacing;
+      this.drawPotionVial(context, offsetX, 0, 0.55, potions[index]);
+    }
+    if (potions.length > visibleCount) {
+      context.fillStyle = this.colors.parchment;
+      context.font = "800 8px Inter, system-ui, sans-serif";
+      context.textAlign = "center";
+      context.fillText(`+${potions.length - visibleCount}`, visibleCount * spacing / 2 + 5, -4);
+    }
+    context.restore();
+  }
+
+  drawPotionVial(context, x, y, scale = 1, potion = null) {
+    const variant = POTION_TYPES[potion?.type] || POTION_TYPES.moonwell;
     context.save();
     context.translate(x, y);
     context.scale(scale, scale);
-    context.fillStyle = "#dcbf72";
-    context.fillRect(-3, -7, 6, 2);
-    context.fillStyle = "#b9a2ff";
+    context.fillStyle = variant.stopper;
+    context.fillRect(-3.5, -11, 7, 3);
+    context.fillStyle = variant.liquid;
     context.beginPath();
-    context.moveTo(-2, -5);
-    context.lineTo(2, -5);
-    context.lineTo(2, -2);
-    context.quadraticCurveTo(6, 1, 4, 5);
-    context.quadraticCurveTo(0, 8, -4, 5);
-    context.quadraticCurveTo(-6, 1, -2, -2);
+    context.moveTo(-2.5, -8);
+    context.lineTo(2.5, -8);
+    context.lineTo(2.5, -4);
+    if (variant.form === "flask") {
+      context.lineTo(5, 0);
+      context.quadraticCurveTo(7, 7, 0, 8);
+      context.quadraticCurveTo(-7, 7, -5, 0);
+      context.lineTo(-2.5, -4);
+    } else if (variant.form === "square") {
+      context.lineTo(5, -1);
+      context.lineTo(5, 6);
+      context.lineTo(3, 8);
+      context.lineTo(-3, 8);
+      context.lineTo(-5, 6);
+      context.lineTo(-5, -1);
+      context.lineTo(-2.5, -4);
+    } else if (variant.form === "tall") {
+      context.lineTo(4, 0);
+      context.lineTo(3, 7);
+      context.lineTo(0, 9);
+      context.lineTo(-3, 7);
+      context.lineTo(-4, 0);
+      context.lineTo(-2.5, -4);
+    } else {
+      context.quadraticCurveTo(6, -1, 5, 4);
+      context.quadraticCurveTo(4, 9, 0, 9);
+      context.quadraticCurveTo(-4, 9, -5, 4);
+      context.quadraticCurveTo(-6, -1, -2.5, -4);
+    }
     context.closePath();
     context.fill();
-    context.strokeStyle = "#f1df8a";
-    context.lineWidth = 0.8;
+    context.strokeStyle = variant.stopper;
+    context.lineWidth = 0.9;
     context.stroke();
-    context.fillStyle = "rgba(255, 255, 255, 0.72)";
-    context.fillRect(-2, -1, 1.2, 3);
+    context.fillStyle = variant.highlight;
+    context.fillRect(-2.5, 0, 1.4, 4);
+    context.fillStyle = "rgba(255, 255, 255, 0.8)";
+    context.beginPath();
+    context.arc(1.5, 3, 1, 0, Math.PI * 2);
+    context.fill();
     context.restore();
   }
 
@@ -255,15 +285,61 @@ export class RenderingSystem {
   }
 
   drawPotion(potion) {
-    if (!potion.active) return;
-    this.context.fillStyle = this.colors.violet;
-    this.context.beginPath();
-    this.context.moveTo(potion.centerX, potion.y);
-    this.context.bezierCurveTo(potion.x + potion.width, potion.y + 8, potion.x + potion.width, potion.y + potion.height, potion.centerX, potion.y + potion.height);
-    this.context.bezierCurveTo(potion.x, potion.y + potion.height, potion.x, potion.y + 8, potion.centerX, potion.y);
-    this.context.fill();
-    this.context.fillStyle = "#d9d1ff";
-    this.context.fillRect(potion.centerX - 5, potion.y - 5, 10, 6);
+    if (potion.state === PotionState.CARRIED || potion.state === PotionState.DELIVERED) return;
+    const context = this.context;
+    const unstable = potion.state === PotionState.DROPPED;
+    const delivering = potion.state === PotionState.DELIVERING;
+    const bob = potion.state === PotionState.AVAILABLE
+      ? Math.sin(potion.animationTime * 2.4) * 2
+      : unstable ? Math.sin(potion.animationTime * 18) * 1.5 : 0;
+    const deliveryProgress = delivering ? Math.max(0, Math.min(potion.deliveryAge / 0.72, 1)) : 0;
+
+    context.save();
+    context.translate(potion.centerX, potion.centerY + bob);
+    if (delivering) {
+      context.globalAlpha = 1 - deliveryProgress * 0.35;
+      context.rotate(deliveryProgress * Math.PI * 2);
+      context.scale(1 - deliveryProgress * 0.3, 1 - deliveryProgress * 0.3);
+    }
+
+    if (unstable || potion.state === PotionState.STABLE) {
+      context.lineWidth = 1.6;
+      if (unstable) {
+        context.strokeStyle = "#ffb36b";
+        context.setLineDash([2, 3]);
+        context.beginPath();
+        context.arc(0, 0, 17, 0, Math.PI * 2);
+        context.stroke();
+      }
+      context.setLineDash([]);
+      context.strokeStyle = unstable ? this.colors.gold : this.colors.success;
+      context.beginPath();
+      context.arc(0, 0, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * potion.stability);
+      context.stroke();
+      if (potion.state === PotionState.STABLE) {
+        context.fillStyle = this.colors.success;
+        context.beginPath();
+        context.arc(11, -11, 4, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = this.colors.ink900;
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(9, -11);
+        context.lineTo(10.5, -9.5);
+        context.lineTo(13, -12.5);
+        context.stroke();
+      }
+    } else if (!delivering) {
+      context.globalAlpha = 0.2;
+      context.fillStyle = POTION_TYPES[potion.type]?.liquid || this.colors.violet;
+      context.beginPath();
+      context.arc(0, 0, 16, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
+    }
+
+    this.drawPotionVial(context, 0, 0, delivering ? 0.85 : 1, potion);
+    context.restore();
   }
 
   drawPortal(portal, active) {
@@ -277,7 +353,7 @@ export class RenderingSystem {
     this.context.restore();
   }
 
-  drawHud(levelIndex, levelName, score, potionCount, portalActive) {
+  drawHud(levelIndex, levelName, score, potionCount, carriedCount, portalActive) {
     this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
     this.context.fillRect(0, 0, this.logicalWidth, 68);
     this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
@@ -294,12 +370,37 @@ export class RenderingSystem {
     this.context.textAlign = "right";
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 15px Inter, system-ui, sans-serif";
-    this.context.fillText(`POTIONS ${potionCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
+    this.context.fillText(`LEFT ${potionCount}  •  HELD ${carriedCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
     this.context.textAlign = "left";
     if (!portalActive) {
       this.context.fillStyle = this.colors.mist;
       this.context.font = "700 13px Inter, system-ui, sans-serif";
       this.context.fillText("Collect all potions to open the portal", 24, 82);
     }
+  }
+
+  drawNotice(message) {
+    const context = this.context;
+    context.save();
+    context.font = "700 13px Inter, system-ui, sans-serif";
+    const width = Math.min(context.measureText(message).width + 28, this.logicalWidth - 32);
+    const x = (this.logicalWidth - width) / 2;
+    const y = this.logicalHeight - 42;
+    context.fillStyle = "rgba(9, 6, 23, 0.88)";
+    context.strokeStyle = "rgba(241, 223, 138, 0.38)";
+    context.beginPath();
+    context.moveTo(x + 8, y);
+    context.arcTo(x + width, y, x + width, y + 28, 8);
+    context.arcTo(x + width, y + 28, x, y + 28, 8);
+    context.arcTo(x, y + 28, x, y, 8);
+    context.arcTo(x, y, x + width, y, 8);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.fillStyle = this.colors.parchment;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(message, this.logicalWidth / 2, y + 14, width - 18);
+    context.restore();
   }
 }

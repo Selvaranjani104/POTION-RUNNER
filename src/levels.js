@@ -1,4 +1,4 @@
-import { Enemy, Potion, Portal } from "./entities.js";
+import { Enemy, Potion, PotionState, POTION_TYPES, Portal } from "./entities.js";
 
 const wall = (x, y, width, height) => ({ x, y, width, height, kind: "wall" });
 
@@ -78,7 +78,11 @@ export class LevelManager {
     this.player.resetForLevel(level.player.x, level.player.y);
     this.walls = level.walls.map((item) => ({ ...item }));
     this.enemies = level.enemies.map((item) => new Enemy(item));
-    this.potions = level.potions.map(([x, y]) => new Potion(x, y));
+    const potionTypes = Object.keys(POTION_TYPES);
+    this.potions = level.potions.map(([x, y], potionIndex) => {
+      const typeIndex = (potionIndex + index) % potionTypes.length;
+      return new Potion(x, y, potionTypes[typeIndex]);
+    });
     this.portal = new Portal(...level.portal);
     return level;
   }
@@ -88,7 +92,15 @@ export class LevelManager {
   }
 
   get complete() {
-    return this.potions.every((potion) => !potion.active);
+    return this.potions.every((potion) => [
+      PotionState.CARRIED,
+      PotionState.DELIVERING,
+      PotionState.DELIVERED,
+    ].includes(potion.state));
+  }
+
+  get remaining() {
+    return this.potions.filter((potion) => potion.canPickup || potion.state === PotionState.DROPPED).length;
   }
 
   get finished() {

@@ -70,9 +70,10 @@
               <div class="guide-list">
                 <div><kbd>WASD</kbd><span>Move with the keyboard, or use the arrow keys.</span></div>
                 <div><kbd>TOUCH</kbd><span>On mobile, press and hold the direction pad.</span></div>
+                <div><kbd>Q</kbd><span>Drop the potions you are carrying.</span></div>
                 <div><kbd>P</kbd><span>Pause your run at any time.</span></div>
                 <div class="guide-rune" aria-hidden="true">✦</div>
-                <p>Collect every potion in a level to awaken its portal. Reach the portal to continue. Avoid the roaming guardians!</p>
+                <p>Collect every potion in a level to awaken its portal. Reach the portal to deliver them. Press Q or use Drop to release your load; dropped potions settle before they can be picked up again. Avoid the roaming guardians!</p>
               </div>
               <button class="button button-primary view-action" id="guide-play-button" type="button">Begin Adventure</button>
             </section>
@@ -109,16 +110,23 @@
 
       <div class="controls">
         <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+        <span><kbd>Q</kbd> Drop potions</span>
         <span><kbd>P</kbd> Pause</span>
       </div>
 
       <div class="touch-controls" aria-label="Touch movement controls">
-        <button type="button" data-control="ArrowUp" aria-label="Move up">▲</button>
-        <div>
-          <button type="button" data-control="ArrowLeft" aria-label="Move left">◀</button>
-          <button type="button" data-control="ArrowDown" aria-label="Move down">▼</button>
-          <button type="button" data-control="ArrowRight" aria-label="Move right">▶</button>
+        <div class="touch-pad">
+          <button type="button" data-control="ArrowUp" aria-label="Move up">▲</button>
+          <div>
+            <button type="button" data-control="ArrowLeft" aria-label="Move left">◀</button>
+            <button type="button" data-control="ArrowDown" aria-label="Move down">▼</button>
+            <button type="button" data-control="ArrowRight" aria-label="Move right">▶</button>
+          </div>
         </div>
+        <button class="drop-button" id="drop-button" type="button" aria-label="Drop carried potions" title="Drop carried potions (Q)" disabled>
+          Drop
+          <kbd>Q</kbd>
+        </button>
       </div>
     </main>
 
