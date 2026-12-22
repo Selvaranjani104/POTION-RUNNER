@@ -1,0 +1,125 @@
+import { Player } from "./entities.js";
+import { LevelManager } from "./levels.js";
+import { CollisionSystem, ScoreManager } from "./systems.js";
+import { RenderingSystem } from "./rendering.js";
+
+export const GameState = Object.freeze({
+  MENU: "menu",
+  PLAYING: "playing",
+  PAUSED: "paused",
+  LEVEL_COMPLETE: "level_complete",
+  GAME_OVER: "game_over",
+  VICTORY: "victory",
+});
+
+export class Game {
+  constructor({ canvas, input, overlay, pauseButton }) {
+    this.renderer = new RenderingSystem(canvas);
+    this.input = input;
+    this.overlay = overlay;
+    this.pauseButton = pauseButton;
+    this.player = new Player(60, 250);
+    this.levels = new LevelManager(this.player);
+    this.score = new ScoreManager();
+    this.state = GameState.MENU;
+    this.levelTransitionTimer = 0;
+  }
+
+  start() {
+    this.score.reset();
+    this.levels.index = 0;
+    this.loadLevel();
+    this.state = GameState.PLAYING;
+  }
+
+  loadLevel() {
+    this.levels.load(this.levels.index);
+    this.score.beginLevel();
+  }
+
+  togglePause() {
+    if (this.state === GameState.PLAYING) {
+      this.state = GameState.PAUSED;
+      this.pauseButton.textContent = "Resume";
+    } else if (this.state === GameState.PAUSED) {
+      this.state = GameState.PLAYING;
+      this.pauseButton.textContent = "Pause";
+    }
+  }
+
+  loseLife() {
+    this.state = GameState.GAME_OVER;
+  }
+
+  update(dt) {
+    if (this.state === GameState.PLAYING) {
+      this.player.update(dt, this.input, this.renderer.canvas);
+      CollisionSystem.resolveWalls(this.player, this.levels.walls);
+
+      for (const enemy of this.levels.enemies) {
+        enemy.update(dt);
+        if (CollisionSystem.intersects(this.player, enemy)) {
+          this.loseLife();
+        }
+      }
+
+      for (const potion of this.levels.potions) {
+        if (potion.active && CollisionSystem.intersects(this.player, potion)) {
+          potion.active = false;
+          this.score.collectPotion();
+        }
+      }
+
+      if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
+        this.score.enterPortal();
+        this.state = GameState.LEVEL_COMPLETE;
+        this.levelTransitionTimer = 1.2;
+      }
+    } else if (this.state === GameState.LEVEL_COMPLETE) {
+      this.levelTransitionTimer -= dt;
+      if (this.levelTransitionTimer <= 0) {
+        if (this.levels.finished) {
+          this.state = GameState.VICTORY;
+        } else {
+          this.levels.index += 1;
+          this.loadLevel();
+          this.state = GameState.PLAYING;
+        }
+      }
+    }
+  }
+
+  render() {
+    const level = this.levels.current;
+    this.renderer.clear(level.accent);
+    this.renderer.drawGrid();
+
+    for (const wall of this.levels.walls) this.renderer.drawWall(wall);
+    for (const enemy of this.levels.enemies) this.renderer.drawEnemy(enemy);
+    for (const potion of this.levels.potions) this.renderer.drawPotion(potion);
+    this.renderer.drawPortal(this.levels.portal, this.levels.complete);
+    this.renderer.drawPlayer(this.player);
+
+    const remaining = this.levels.potions.filter((potion) => potion.active).length;
+    this.renderer.drawHud(this.levels.index, level.name, this.score.score, remaining, this.levels.complete);
+
+    if (this.state === GameState.PAUSED) this.drawCenteredMessage("Paused", "Press P or Resume to continue");
+    if (this.state === GameState.GAME_OVER) this.drawCenteredMessage("Caught!", "Press R to restart");
+    if (this.state === GameState.LEVEL_COMPLETE) this.drawCenteredMessage("Level Complete!", `Score: ${this.score.score}`);
+    if (this.state === GameState.VICTORY) this.drawCenteredMessage("Potion Master!", `Final score: ${this.score.score}`);
+  }
+
+  drawCenteredMessage(title, subtitle) {
+    const context = this.renderer.context;
+    context.fillStyle = "rgba(8, 5, 24, 0.72)";
+    context.fillRect(0, 64, this.renderer.canvas.width, this.renderer.canvas.height - 64);
+    context.textAlign = "center";
+    context.fillStyle = "#ffffff";
+    context.font = "800 42px Inter, system-ui, sans-serif";
+    context.fillText(title, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2);
+    context.fillStyle = "#c8c0df";
+    context.font = "700 18px Inter, system-ui, sans-serif";
+    context.fillText(subtitle, this.renderer.canvas.width / 2, this.renderer.canvas.height / 2 + 38);
+    context.textAlign = "left";
+  }
+}

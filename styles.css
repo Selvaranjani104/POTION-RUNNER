@@ -1,0 +1,131 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  background: #09051a;
+  color: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(92, 63, 168, 0.25), transparent 28rem),
+    linear-gradient(145deg, #09051a, #17102f);
+}
+
+.game-shell {
+  width: min(960px, calc(100vw - 32px));
+}
+
+.game-header,
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.game-header h1 {
+  margin: 14px 0;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  letter-spacing: 0.08em;
+}
+
+button {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: #7c4dff;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(124, 77, 255, 0.28);
+}
+
+button:hover {
+  background: #916cff;
+}
+
+.game-frame {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: #130e29;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 5, 24, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  width: min(420px, calc(100% - 32px));
+  padding: 28px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  background: rgba(20, 14, 45, 0.94);
+}
+
+.overlay-card h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+}
+
+.overlay-card p {
+  line-height: 1.5;
+}
+
+.eyebrow {
+  color: #bdadff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.controls {
+  justify-content: center;
+  gap: 24px;
+  min-height: 48px;
+  color: #bdb6d6;
+  font-size: 0.85rem;
+}
+
+kbd {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .controls {
+    gap: 10px;
+  }
+}

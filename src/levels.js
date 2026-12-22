@@ -1,0 +1,98 @@
+import { Enemy, Potion, Portal } from "./entities.js";
+
+const wall = (x, y, width, height) => ({ x, y, width, height, kind: "wall" });
+
+export const LEVELS = [
+  {
+    name: "Moonlit Meadow",
+    accent: "#65d6a6",
+    player: { x: 60, y: 250 },
+    potions: [[230, 120], [530, 390], [820, 150]],
+    enemies: [{ x: 420, y: 150, axis: "x", range: 100, speed: 80 }],
+    walls: [wall(300, 0, 28, 190), wall(300, 250, 28, 290), wall(650, 120, 28, 280)],
+    portal: [880, 430],
+  },
+  {
+    name: "Crimson Crypt",
+    accent: "#e75c78",
+    player: { x: 50, y: 470 },
+    potions: [[150, 90], [430, 90], [760, 170], [820, 430]],
+    enemies: [
+      { x: 280, y: 240, axis: "x", range: 140, speed: 110 },
+      { x: 610, y: 310, axis: "y", range: 140, speed: 95 },
+    ],
+    walls: [wall(240, 180, 420, 28), wall(240, 330, 28, 210), wall(650, 0, 28, 230)],
+    portal: [880, 70],
+  },
+  {
+    name: "Toxic Gardens",
+    accent: "#88d95f",
+    player: { x: 50, y: 250 },
+    potions: [[230, 70], [500, 250], [720, 70], [870, 440]],
+    enemies: [
+      { x: 330, y: 100, axis: "y", range: 100, speed: 130 },
+      { x: 620, y: 340, axis: "x", range: 120, speed: 125 },
+      { x: 780, y: 220, axis: "y", range: 100, speed: 140 },
+    ],
+    walls: [wall(180, 160, 220, 28), wall(500, 180, 28, 260), wall(700, 130, 180, 28)],
+    portal: [880, 470],
+  },
+  {
+    name: "Frostbound Keep",
+    accent: "#70c8d9",
+    player: { x: 60, y: 460 },
+    potions: [[180, 70], [450, 140], [710, 70], [870, 300], [560, 440]],
+    enemies: [
+      { x: 300, y: 240, axis: "x", range: 180, speed: 150 },
+      { x: 720, y: 390, axis: "y", range: 100, speed: 160 },
+      { x: 500, y: 80, axis: "x", range: 110, speed: 145 },
+    ],
+    walls: [wall(130, 200, 700, 28), wall(130, 200, 28, 250), wall(800, 230, 28, 310)],
+    portal: [880, 50],
+  },
+  {
+    name: "The Alchemist's Zenith",
+    accent: "#d99af8",
+    player: { x: 50, y: 250 },
+    potions: [[180, 70], [480, 70], [780, 70], [180, 430], [480, 430], [780, 430]],
+    enemies: [
+      { x: 300, y: 190, axis: "y", range: 150, speed: 180 },
+      { x: 560, y: 350, axis: "x", range: 180, speed: 185 },
+      { x: 760, y: 190, axis: "y", range: 150, speed: 190 },
+      { x: 440, y: 270, axis: "x", range: 130, speed: 200 },
+    ],
+    walls: [wall(300, 0, 28, 130), wall(300, 410, 28, 130), wall(620, 130, 28, 280), wall(430, 230, 190, 28)],
+    portal: [890, 250],
+  },
+];
+
+export class LevelManager {
+  constructor(player) {
+    this.player = player;
+    this.index = 0;
+  }
+
+  load(index) {
+    this.index = index;
+    const level = LEVELS[index];
+    this.player.x = level.player.x;
+    this.player.y = level.player.y;
+    this.walls = level.walls.map((item) => ({ ...item }));
+    this.enemies = level.enemies.map((item) => new Enemy(item));
+    this.potions = level.potions.map(([x, y]) => new Potion(x, y));
+    this.portal = new Portal(...level.portal);
+    return level;
+  }
+
+  get current() {
+    return LEVELS[this.index];
+  }
+
+  get complete() {
+    return this.potions.every((potion) => !potion.active);
+  }
+
+  get finished() {
+    return this.index >= LEVELS.length - 1;
+  }
+}

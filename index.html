@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Potion Runner</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <h1>Potion Runner</h1>
+        <button id="pause-button" type="button">Pause</button>
+      </header>
+
+      <section class="game-frame" aria-label="Potion Runner game">
+        <canvas id="game-canvas" width="960" height="540">
+          Your browser does not support Canvas.
+        </canvas>
+        <div id="start-screen" class="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">Five enchanted trials</p>
+            <h2>Gather every potion</h2>
+            <p>Move with WASD or arrow keys. Avoid enemies and reach the portal.</p>
+            <button id="start-button" type="button">Start Run</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
