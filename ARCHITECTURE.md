@@ -4,9 +4,9 @@ Potion Runner is a dependency-free HTML5 Canvas game.
 
 ## Runtime
 
-- `index.html` provides the canvas, controls, and start overlay.
+- `index.html` provides the canvas, controls, and multi-view main menu.
 - `styles.css` provides the page and game presentation.
-- `src/main.js` initializes services and runs the browser animation frame loop.
+- `src/main.js` initializes services, manages menu navigation, and runs the browser animation frame loop.
 - `src/game.js` owns top-level state and coordinates updates and rendering.
 
 ## Modules
@@ -21,6 +21,8 @@ Potion Runner is a dependency-free HTML5 Canvas game.
 `MENU -> PLAYING -> LEVEL_COMPLETE -> PLAYING` (repeated for levels 1-5), ending in `VICTORY`.
 
 `PLAYING` may transition to `PAUSED` or `GAME_OVER`.
+
+The main menu offers Play Game, Level Selection, How to Play, Settings, and About. Level selection starts a fresh run at the chosen stage; the settings toggles control touch-pad visibility and reduced-motion styling.
 
 ## Adding a Level
 

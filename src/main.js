@@ -1,22 +1,78 @@
 import { Game, GameState } from "./game.js";
+import { LEVELS } from "./levels.js";
 import { InputManager } from "./systems.js";
 
 const canvas = document.querySelector("#game-canvas");
 const overlay = document.querySelector("#start-screen");
-const startButton = document.querySelector("#start-button");
 const pauseButton = document.querySelector("#pause-button");
+const mainMenuButton = document.querySelector("#main-menu-button");
+const levelList = document.querySelector("#level-list");
 const input = new InputManager();
 const game = new Game({ canvas, input, overlay, pauseButton });
 
 game.levels.load(0);
 game.render();
 
-startButton.addEventListener("click", () => {
-  overlay.classList.add("hidden");
-  game.start();
+function setMenuVisibility(isVisible) {
+  overlay.classList.toggle("hidden", !isVisible);
+  document.body.classList.toggle("in-menu", isVisible);
+  pauseButton.hidden = isVisible;
+  mainMenuButton.hidden = isVisible;
+}
+
+function showMenu(view = "main") {
+  game.returnToMenu();
+  setMenuVisibility(true);
+  for (const section of document.querySelectorAll("[data-menu-view]")) {
+    section.hidden = section.dataset.menuView !== view;
+  }
+  const activeSection = document.querySelector(`[data-menu-view="${view}"]`);
+  activeSection?.querySelector("button")?.focus({ preventScroll: true });
+}
+
+function startGame(levelIndex = 0) {
+  game.start(levelIndex);
+  setMenuVisibility(false);
+}
+
+showMenu();
+
+for (const [index, level] of LEVELS.entries()) {
+  const button = document.createElement("button");
+  button.className = "level-option";
+  button.type = "button";
+  button.dataset.levelIndex = String(index);
+  button.innerHTML = `<span class="level-number">0${index + 1}</span><span class="level-name">${level.name}</span><span class="level-arrow" aria-hidden="true">→</span>`;
+  levelList.append(button);
+}
+
+document.querySelector("#play-button").addEventListener("click", () => startGame());
+document.querySelector("#guide-play-button").addEventListener("click", () => startGame());
+document.querySelector("#about-play-button").addEventListener("click", () => startGame());
+
+levelList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-level-index]");
+  if (button) startGame(Number(button.dataset.levelIndex));
 });
 
+for (const button of document.querySelectorAll("[data-open-view]")) {
+  button.addEventListener("click", () => showMenu(button.dataset.openView));
+}
+
+for (const button of document.querySelectorAll("[data-menu-back]")) {
+  button.addEventListener("click", () => showMenu());
+}
+
 pauseButton.addEventListener("click", () => game.togglePause());
+mainMenuButton.addEventListener("click", () => showMenu());
+
+document.querySelector("#touch-setting").addEventListener("change", (event) => {
+  document.querySelector(".touch-controls").classList.toggle("always-visible", event.target.checked);
+});
+
+document.querySelector("#motion-setting").addEventListener("change", (event) => {
+  document.body.classList.toggle("reduced-motion", event.target.checked);
+});
 
 for (const button of document.querySelectorAll("[data-control]")) {
   const code = button.dataset.control;
@@ -36,10 +92,9 @@ for (const button of document.querySelectorAll("[data-control]")) {
 
 window.addEventListener("keydown", (event) => {
   if (event.code === "KeyP") game.togglePause();
+  if (event.code === "Escape" && game.state !== GameState.MENU) showMenu();
   if (event.code === "KeyR" && (game.state === GameState.GAME_OVER || game.state === GameState.VICTORY)) {
-    overlay.classList.remove("hidden");
-    overlay.querySelector("h2").textContent = "Gather every potion";
-    overlay.querySelector("button").textContent = "Start Run";
+    showMenu();
   }
 });
 

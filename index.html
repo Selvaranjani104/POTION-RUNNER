@@ -16,10 +16,13 @@
             <h1>Potion Runner</h1>
           </div>
         </div>
-        <button class="button button-secondary" id="pause-button" type="button">
-          <span aria-hidden="true">Ⅱ</span>
-          <span>Pause</span>
-        </button>
+        <div class="game-actions">
+          <button class="button button-secondary" id="main-menu-button" type="button" hidden>Menu</button>
+          <button class="button button-secondary" id="pause-button" type="button" hidden>
+            <span aria-hidden="true">Ⅱ</span>
+            <span>Pause</span>
+          </button>
+        </div>
       </header>
 
       <section class="game-frame" aria-label="Potion Runner game">
@@ -27,15 +30,78 @@
           Your browser does not support Canvas.
         </canvas>
         <div id="start-screen" class="overlay">
-          <div class="overlay-card">
-            <span class="overlay-rune" aria-hidden="true"><span>✦</span></span>
-            <p class="eyebrow">Five enchanted trials</p>
-            <h2>Gather every potion</h2>
-            <p class="overlay-copy">Move with WASD or arrow keys. Avoid enemies and reach the portal.</p>
-            <button class="button button-primary" id="start-button" type="button">
-              <span>Start Run</span>
-              <span aria-hidden="true">→</span>
-            </button>
+          <div class="menu-panel">
+            <section class="menu-view" data-menu-view="main">
+              <div class="menu-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="presentation">
+                  <path d="M25 7h14M28 7v17L14 47a7 7 0 0 0 6 10h24a7 7 0 0 0 6-10L36 24V7" />
+                  <path d="M20 43h24M25 37c5 3 10-3 15 0" />
+                  <circle cx="32" cy="48" r="2" />
+                </svg>
+              </div>
+              <p class="eyebrow">An enchanted arcade adventure</p>
+              <h2 class="menu-title">Potion Runner</h2>
+              <p class="overlay-copy">Gather the ingredients. Outsmart the guardians. Find your way through five enchanted trials.</p>
+              <button class="button button-primary menu-play" id="play-button" type="button">
+                <span>Play Game</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <nav class="menu-nav" aria-label="Main menu">
+                <button class="menu-link" data-open-view="levels" type="button">Level Selection</button>
+                <button class="menu-link" data-open-view="how-to-play" type="button">How to Play</button>
+                <button class="menu-link" data-open-view="settings" type="button">Settings</button>
+                <button class="menu-link" data-open-view="about" type="button">About</button>
+              </nav>
+              <p class="menu-footer">Five trials await <span aria-hidden="true">✦</span></p>
+            </section>
+
+            <section class="menu-view" data-menu-view="levels" hidden>
+              <button class="back-link" data-menu-back type="button">← Main Menu</button>
+              <p class="eyebrow">Choose your trial</p>
+              <h2 class="view-title">Level Selection</h2>
+              <p class="overlay-copy">Choose any unlocked realm to begin your run.</p>
+              <div class="level-list" id="level-list"></div>
+            </section>
+
+            <section class="menu-view" data-menu-view="how-to-play" hidden>
+              <button class="back-link" data-menu-back type="button">← Main Menu</button>
+              <p class="eyebrow">A field guide for new alchemists</p>
+              <h2 class="view-title">How to Play</h2>
+              <div class="guide-list">
+                <div><kbd>WASD</kbd><span>Move with the keyboard, or use the arrow keys.</span></div>
+                <div><kbd>P</kbd><span>Pause your run at any time.</span></div>
+                <div class="guide-rune" aria-hidden="true">✦</div>
+                <p>Collect every potion in a level to awaken its portal. Reach the portal to continue. Avoid the roaming guardians!</p>
+              </div>
+              <button class="button button-primary view-action" id="guide-play-button" type="button">Begin Adventure</button>
+            </section>
+
+            <section class="menu-view" data-menu-view="settings" hidden>
+              <button class="back-link" data-menu-back type="button">← Main Menu</button>
+              <p class="eyebrow">Make the adventure yours</p>
+              <h2 class="view-title">Settings</h2>
+              <div class="settings-list">
+                <label class="setting-row" for="touch-setting">
+                  <span><strong>Touch controls</strong><small>Show the movement pad on any device</small></span>
+                  <input id="touch-setting" type="checkbox" />
+                </label>
+                <label class="setting-row" for="motion-setting">
+                  <span><strong>Reduced motion</strong><small>Reduce interface movement and transitions</small></span>
+                  <input id="motion-setting" type="checkbox" />
+                </label>
+              </div>
+            </section>
+
+            <section class="menu-view" data-menu-view="about" hidden>
+              <button class="back-link" data-menu-back type="button">← Main Menu</button>
+              <p class="eyebrow">A little magic, a lot of courage</p>
+              <h2 class="view-title">About the Game</h2>
+              <div class="about-copy">
+                <p>Run the enchanted realms as a daring apprentice alchemist. Gather every lost potion, evade the guardians, and open the way forward.</p>
+                <p>Five handcrafted trials take you from moonlit meadows to the Alchemist's Zenith. How far will your courage carry you?</p>
+              </div>
+              <button class="button button-primary view-action" id="about-play-button" type="button">Play Game</button>
+            </section>
           </div>
         </div>
       </section>

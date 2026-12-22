@@ -1,5 +1,5 @@
 import { Player } from "./entities.js";
-import { LevelManager } from "./levels.js";
+import { LEVELS, LevelManager } from "./levels.js";
 import { CollisionSystem, ScoreManager } from "./systems.js";
 import { RenderingSystem } from "./rendering.js";
 
@@ -25,11 +25,17 @@ export class Game {
     this.levelTransitionTimer = 0;
   }
 
-  start() {
+  start(levelIndex = 0) {
     this.score.reset();
-    this.levels.index = 0;
+    const selectedLevel = Number.isInteger(levelIndex) ? levelIndex : 0;
+    this.levels.index = Math.max(0, Math.min(LEVELS.length - 1, selectedLevel));
     this.loadLevel();
     this.state = GameState.PLAYING;
+    this.pauseButton.innerHTML = '<span aria-hidden="true">Ⅱ</span><span>Pause</span>';
+  }
+
+  returnToMenu() {
+    this.state = GameState.MENU;
   }
 
   loadLevel() {
