@@ -27,6 +27,7 @@ export class Game {
     this.dropNoticeTimer = 0;
     this.dropNotice = "";
     this.lastDeliveredCount = 0;
+    this.trainingMoved = false;
   }
 
   start(levelIndex = 0) {
@@ -48,6 +49,7 @@ export class Game {
   loadLevel() {
     this.levels.load(this.levels.index);
     this.score.beginLevel();
+    this.trainingMoved = false;
   }
 
   togglePause() {
@@ -100,6 +102,7 @@ export class Game {
         height: this.renderer.logicalHeight,
       };
       this.player.updateVelocity(dt, this.input);
+      if (this.player.isMoving) this.trainingMoved = true;
       CollisionSystem.moveAndResolve(this.player, dt, this.levels.walls, bounds);
 
       for (const enemy of this.levels.enemies) {
@@ -127,6 +130,9 @@ export class Game {
 
         if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
           this.score.enterPortal();
+          if (this.levels.current.isTraining) {
+            this.score.score += 100;
+          }
           this.lastDeliveredCount = this.player.carriedPotions.length;
           this.player.carriedPotions.forEach((potion, index) => {
             const offset = (index - (this.lastDeliveredCount - 1) / 2) * 9;
@@ -172,13 +178,18 @@ export class Game {
 
     this.renderer.drawHud(
       this.levels.index,
+      LEVELS.length,
       level.name,
       this.score.score,
       this.levels.remaining,
       this.player.carriedPotions.length,
       this.levels.complete,
     );
-    if (this.dropNoticeTimer > 0) {
+
+    if (level.isTraining && this.state === GameState.PLAYING) {
+      const tip = this.getTrainingTip();
+      if (tip) this.renderer.drawNotice(tip);
+    } else if (this.dropNoticeTimer > 0) {
       this.renderer.drawNotice(this.dropNotice);
     }
 
@@ -192,6 +203,18 @@ export class Game {
       this.drawCenteredMessage("Delivery Confirmed", `${this.lastDeliveredCount} potions secured  •  +250 points`);
     }
     if (this.state === GameState.VICTORY) this.drawCenteredMessage("Potion Master!", `Final score: ${this.score.score}`);
+  }
+
+  getTrainingTip() {
+    if (this.dropNoticeTimer > 0) return this.dropNotice;
+    if (!this.trainingMoved) return "Tutorial: Use WASD or Arrow Keys to move";
+    if (!this.levels.complete) {
+      const total = this.levels.potions.length;
+      const done = total - this.levels.remaining;
+      if (done === 0) return "Objective: Walk over the glowing potion station to collect it";
+      return `Objective: Collect potions (${done}/${total}) — watch the patrolling hazard`;
+    }
+    return "Objective: Enter the golden portal to deliver your potions (press Q to test dropping)";
   }
 
   drawCenteredMessage(title, subtitle) {

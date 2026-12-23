@@ -4,6 +4,22 @@ const wall = (x, y, width, height) => ({ x, y, width, height, kind: "wall" });
 
 export const LEVELS = [
   {
+    name: "Magical Training",
+    accent: "#a68cff",
+    isTraining: true,
+    player: { x: 60, y: 253 },
+    potions: [[250, 254], [450, 130], [640, 380]],
+    enemies: [{ x: 520, y: 250, axis: "y", range: 70, speed: 55 }],
+    walls: [wall(340, 180, 28, 175), wall(730, 120, 28, 130)],
+    portal: [860, 243],
+    objectives: [
+      "Move with WASD or Arrow Keys",
+      "Collect all 3 training potions",
+      "Avoid the patrolling hazard",
+      "Deliver potions to the golden portal",
+    ],
+  },
+  {
     name: "Moonlit Meadow",
     accent: "#65d6a6",
     player: { x: 60, y: 250 },

@@ -589,7 +589,7 @@ export class RenderingSystem {
     context.restore();
   }
 
-  drawHud(levelIndex, levelName, score, potionCount, carriedCount, portalActive) {
+  drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive) {
     this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
     this.context.fillRect(0, 0, this.logicalWidth, 68);
     this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
@@ -599,7 +599,7 @@ export class RenderingSystem {
     this.context.stroke();
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 17px Inter, system-ui, sans-serif";
-    this.context.fillText(`LEVEL ${levelIndex + 1}/5`, 24, 39);
+    this.context.fillText(`LEVEL ${levelIndex + 1}/${totalLevels}`, 24, 39);
     this.context.fillStyle = this.colors.violetLight;
     this.context.font = "700 16px Georgia, serif";
     this.context.fillText(levelName, 118, 38);
