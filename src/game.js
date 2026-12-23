@@ -30,6 +30,8 @@ export class Game {
     this.trainingMoved = false;
     this.timeRemaining = null;
     this.gameOverReason = "Caught!";
+    this.carriedStability = 1;
+    this.jostleCooldown = 0;
   }
 
   start(levelIndex = 0) {
@@ -54,6 +56,8 @@ export class Game {
     this.trainingMoved = false;
     this.timeRemaining = this.levels.current.timeLimit ?? null;
     this.gameOverReason = "Caught!";
+    this.carriedStability = 1;
+    this.jostleCooldown = 0;
   }
 
   togglePause() {
@@ -110,13 +114,44 @@ export class Game {
         }
       }
       this.dropNoticeTimer = Math.max(0, this.dropNoticeTimer - dt);
+      this.jostleCooldown = Math.max(0, this.jostleCooldown - dt);
       const bounds = {
         width: this.renderer.logicalWidth,
         height: this.renderer.logicalHeight,
       };
       this.player.updateVelocity(dt, this.input);
       if (this.player.isMoving) this.trainingMoved = true;
+      const preVx = this.player.velocityX;
+      const preVy = this.player.velocityY;
       CollisionSystem.moveAndResolve(this.player, dt, this.levels.walls, bounds);
+
+      // Carried potion stability system
+      if (this.player.carriedPotions.length > 0) {
+        const jostled = (Math.abs(preVx) > 60 && this.player.velocityX === 0)
+          || (Math.abs(preVy) > 60 && this.player.velocityY === 0);
+        if (jostled && this.jostleCooldown === 0) {
+          this.carriedStability = Math.max(0, this.carriedStability - 0.12);
+          this.jostleCooldown = 0.28;
+        }
+        const drainRate = this.levels.current.stabilityDrain ?? 0.045;
+        if (this.player.isMoving) {
+          this.carriedStability = Math.max(0, this.carriedStability - drainRate * dt);
+        } else {
+          this.carriedStability = Math.min(1, this.carriedStability + 0.35 * dt);
+        }
+
+        if (this.carriedStability <= 0) {
+          this.dropPotions();
+          this.carriedStability = 1;
+          this.dropNotice = "Potions destabilized! Let them settle, then recollect.";
+          this.dropNoticeTimer = 2.6;
+        } else if (this.carriedStability < 0.3 && this.dropNoticeTimer === 0) {
+          this.dropNotice = "Low stability! Pause briefly to steady your potions";
+          this.dropNoticeTimer = 0.9;
+        }
+      } else {
+        this.carriedStability = 1;
+      }
 
       for (const enemy of this.levels.enemies) {
         enemy.update(dt);
@@ -189,6 +224,9 @@ export class Game {
     for (const potion of this.levels.potions) this.renderer.drawPotion(potion);
     this.renderer.drawPortal(this.levels.portal, this.levels.complete, levelIndex, time);
     this.renderer.drawPlayer(this.player);
+    if (this.player.carriedPotions.length > 0 && this.carriedStability < 0.35) {
+      this.renderer.drawStabilityWarning(this.player, this.carriedStability, time);
+    }
     if (this.player.deliveryTime === null) this.renderer.drawCarriedPotions(this.player);
 
     this.renderer.drawHud(
@@ -200,6 +238,7 @@ export class Game {
       this.player.carriedPotions.length,
       this.levels.complete,
       this.timeRemaining,
+      this.player.carriedPotions.length > 0 ? this.carriedStability : null,
     );
 
     if (level.isTraining && this.state === GameState.PLAYING) {

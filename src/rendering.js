@@ -589,7 +589,21 @@ export class RenderingSystem {
     context.restore();
   }
 
-  drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive, timeRemaining = null) {
+  drawStabilityWarning(player, stability, time = 0) {
+    const context = this.context;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 14);
+    context.save();
+    context.strokeStyle = stability < 0.2 ? "#ff7b91" : "#f1df8a";
+    context.globalAlpha = 0.45 + 0.45 * pulse;
+    context.lineWidth = 2.2;
+    context.setLineDash([4, 4]);
+    context.beginPath();
+    context.arc(player.centerX, player.centerY, 24 + pulse * 3, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive, timeRemaining = null, stability = null) {
     this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
     this.context.fillRect(0, 0, this.logicalWidth, 68);
     this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
@@ -603,6 +617,23 @@ export class RenderingSystem {
     this.context.fillStyle = this.colors.violetLight;
     this.context.font = "700 16px Georgia, serif";
     this.context.fillText(levelName, 118, 38);
+    if (stability !== null) {
+      const barX = 360;
+      const barY = 29;
+      const barW = 110;
+      const barH = 10;
+      const color = stability < 0.3 ? this.colors.danger : stability < 0.6 ? this.colors.gold : this.colors.success;
+      this.context.fillStyle = this.colors.mist;
+      this.context.font = "800 10px Inter, system-ui, sans-serif";
+      this.context.fillText(stability < 0.3 ? "STABILITY LOW" : "STABILITY", barX, barY - 6);
+      this.context.fillStyle = "rgba(255, 255, 255, 0.12)";
+      this.context.fillRect(barX, barY, barW, barH);
+      this.context.fillStyle = color;
+      this.context.fillRect(barX, barY, barW * Math.max(0, Math.min(1, stability)), barH);
+      this.context.strokeStyle = stability < 0.3 ? this.colors.danger : "rgba(255, 255, 255, 0.25)";
+      this.context.lineWidth = 1;
+      this.context.strokeRect(barX, barY, barW, barH);
+    }
     this.context.textAlign = "right";
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 15px Inter, system-ui, sans-serif";
