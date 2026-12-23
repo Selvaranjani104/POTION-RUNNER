@@ -604,47 +604,104 @@ export class RenderingSystem {
   }
 
   drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive, timeRemaining = null, stability = null) {
-    this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
-    this.context.fillRect(0, 0, this.logicalWidth, 68);
-    this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
-    this.context.beginPath();
-    this.context.moveTo(24, 67);
-    this.context.lineTo(this.logicalWidth - 24, 67);
-    this.context.stroke();
-    this.context.fillStyle = this.colors.parchment;
-    this.context.font = "800 17px Inter, system-ui, sans-serif";
-    this.context.fillText(`LEVEL ${levelIndex + 1}/${totalLevels}`, 24, 39);
-    this.context.fillStyle = this.colors.violetLight;
-    this.context.font = "700 16px Georgia, serif";
-    this.context.fillText(levelName, 118, 38);
-    if (stability !== null) {
-      const barX = 360;
-      const barY = 29;
-      const barW = 110;
-      const barH = 10;
-      const color = stability < 0.3 ? this.colors.danger : stability < 0.6 ? this.colors.gold : this.colors.success;
-      this.context.fillStyle = this.colors.mist;
-      this.context.font = "800 10px Inter, system-ui, sans-serif";
-      this.context.fillText(stability < 0.3 ? "STABILITY LOW" : "STABILITY", barX, barY - 6);
-      this.context.fillStyle = "rgba(255, 255, 255, 0.12)";
-      this.context.fillRect(barX, barY, barW, barH);
-      this.context.fillStyle = color;
-      this.context.fillRect(barX, barY, barW * Math.max(0, Math.min(1, stability)), barH);
-      this.context.strokeStyle = stability < 0.3 ? this.colors.danger : "rgba(255, 255, 255, 0.25)";
-      this.context.lineWidth = 1;
-      this.context.strokeRect(barX, barY, barW, barH);
+    const context = this.context;
+    const width = this.logicalWidth;
+    const totalPotions = potionCount + carriedCount;
+    const collectedCount = carriedCount;
+
+    // Top bar container
+    context.fillStyle = "rgba(9, 6, 23, 0.9)";
+    context.fillRect(0, 0, width, 68);
+    context.strokeStyle = "rgba(241, 223, 138, 0.2)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, 67.5);
+    context.lineTo(width, 67.5);
+    context.stroke();
+
+    // Left: Current level & name
+    context.textAlign = "left";
+    context.fillStyle = this.colors.violetLight;
+    context.font = "800 11px Inter, system-ui, sans-serif";
+    context.fillText(`LEVEL ${levelIndex + 1} / ${totalLevels}`, 24, 26);
+    context.fillStyle = this.colors.parchment;
+    context.font = "700 16px Georgia, serif";
+    context.fillText(levelName, 24, 48, 220);
+
+    // Subtle vertical divider
+    context.strokeStyle = "rgba(166, 140, 255, 0.16)";
+    context.beginPath();
+    context.moveTo(256, 16);
+    context.lineTo(256, 52);
+    context.stroke();
+
+    // Center-left: Delivery progress bar
+    const progX = 276;
+    const progW = 148;
+    const progRatio = totalPotions > 0 ? Math.max(0, Math.min(1, collectedCount / totalPotions)) : 1;
+    context.fillStyle = portalActive ? this.colors.gold : this.colors.mist;
+    context.font = "800 10px Inter, system-ui, sans-serif";
+    context.fillText(
+      portalActive ? `PORTAL OPEN  (${collectedCount}/${totalPotions})` : `DELIVERY  ${collectedCount}/${totalPotions}`,
+      progX,
+      25,
+    );
+    context.fillStyle = "rgba(255, 255, 255, 0.1)";
+    context.fillRect(progX, 34, progW, 9);
+    context.fillStyle = portalActive ? this.colors.gold : this.colors.violetLight;
+    context.fillRect(progX, 34, progW * progRatio, 9);
+    context.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    context.strokeRect(progX, 34, progW, 9);
+
+    // Center-right: Potion stability bar
+    const stabX = 448;
+    const stabW = 132;
+    const stabValue = stability !== null ? Math.max(0, Math.min(1, stability)) : 1;
+    const stabLow = stability !== null && stability < 0.3;
+    const stabColor = stability === null
+      ? "rgba(187, 181, 207, 0.35)"
+      : stabLow ? this.colors.danger : stability < 0.6 ? this.colors.gold : this.colors.success;
+    context.fillStyle = stabLow ? this.colors.danger : this.colors.mist;
+    context.font = "800 10px Inter, system-ui, sans-serif";
+    context.fillText(
+      stability === null ? "STABILITY  --" : stabLow ? "STABILITY LOW" : `STABILITY  ${Math.round(stabValue * 100)}%`,
+      stabX,
+      25,
+    );
+    context.fillStyle = "rgba(255, 255, 255, 0.1)";
+    context.fillRect(stabX, 34, stabW, 9);
+    context.fillStyle = stabColor;
+    context.fillRect(stabX, 34, stabW * stabValue, 9);
+    context.strokeStyle = stabLow ? this.colors.danger : "rgba(255, 255, 255, 0.22)";
+    context.strokeRect(stabX, 34, stabW, 9);
+
+    // Right: Timer & Score
+    context.textAlign = "right";
+    if (timeRemaining !== null) {
+      const lowTime = timeRemaining <= 15;
+      context.fillStyle = lowTime ? this.colors.danger : this.colors.gold;
+      context.font = "800 11px Inter, system-ui, sans-serif";
+      context.fillText(`TIME  ${Math.ceil(timeRemaining)}s`, width - 172, 25);
+      context.fillStyle = lowTime ? this.colors.danger : this.colors.parchment;
+      context.font = "800 15px Inter, system-ui, sans-serif";
+      context.fillText(`${Math.floor(timeRemaining / 60)}:${String(Math.floor(timeRemaining % 60)).padStart(2, "0")}`, width - 172, 47);
     }
-    this.context.textAlign = "right";
-    this.context.fillStyle = this.colors.parchment;
-    this.context.font = "800 15px Inter, system-ui, sans-serif";
-    const timeText = timeRemaining !== null ? `TIME ${Math.ceil(timeRemaining)}s  •  ` : "";
-    this.context.fillText(`${timeText}LEFT ${potionCount}  •  HELD ${carriedCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
-    this.context.textAlign = "left";
-    if (!portalActive) {
-      this.context.fillStyle = this.colors.mist;
-      this.context.font = "700 13px Inter, system-ui, sans-serif";
-      this.context.fillText("Collect all potions to open the portal", 24, 82);
-    }
+
+    context.fillStyle = this.colors.mist;
+    context.font = "800 10px Inter, system-ui, sans-serif";
+    context.fillText("SCORE", width - 24, 25);
+    context.fillStyle = this.colors.parchment;
+    context.font = "800 18px Inter, system-ui, sans-serif";
+    context.fillText(score.toLocaleString(), width - 24, 48);
+
+    // Compact objective indicator beneath top bar
+    context.textAlign = "left";
+    const objectiveText = portalActive
+      ? "Objective: Deliver all carried potions to the golden portal"
+      : `Objective: Collect ${potionCount} remaining potion${potionCount === 1 ? "" : "s"}`;
+    context.fillStyle = portalActive ? this.colors.gold : this.colors.mist;
+    context.font = "700 12px Inter, system-ui, sans-serif";
+    context.fillText(objectiveText, 24, 84);
   }
 
   drawNotice(message) {
