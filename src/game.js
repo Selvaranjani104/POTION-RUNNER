@@ -52,7 +52,7 @@ export class Game {
 
   loadLevel() {
     this.levels.load(this.levels.index);
-    this.score.beginLevel();
+    this.score.beginLevel(this.levels.index);
     this.trainingMoved = false;
     this.timeRemaining = this.levels.current.timeLimit ?? null;
     this.gameOverReason = "Caught!";
@@ -80,6 +80,7 @@ export class Game {
     if (this.state !== GameState.PLAYING || this.player.carriedPotions.length === 0) return false;
 
     const potions = this.player.dropPotions();
+    this.score.registerDrop();
     this.dropNotice = `Dropped ${potions.length} potion${potions.length === 1 ? "" : "s"} — let them settle, then collect again`;
     this.dropNoticeTimer = 2.2;
     potions.forEach((potion, index) => {
@@ -162,28 +163,30 @@ export class Game {
       }
 
       if (this.state === GameState.PLAYING) {
-        for (const potion of this.levels.potions) {
+        this.levels.potions.forEach((potion, index) => {
           if (CollisionSystem.canCollectPotion(this.player, potion)) {
             if (!this.player.canCarryMore) {
               this.dropNotice = `Carry limit reached (${this.player.maxCarry}) — drop potions to pick up more`;
               this.dropNoticeTimer = 1.5;
-              continue;
+              return;
             }
             const firstPickup = !potion.hasBeenCollected;
             if (this.player.collectPotion(potion) && firstPickup) {
-              this.score.collectPotion();
+              this.score.collectPotion(index);
             }
           }
-        }
+        });
 
         if (this.levels.complete && CollisionSystem.isInDeliveryZone(this.player, this.levels.portal)) {
-          this.score.enterPortal();
-          if (this.levels.current.isTraining) {
-            this.score.score += 100;
-          } else if (this.levels.current.isFinale) {
-            this.score.score += 500;
-          }
           this.lastDeliveredCount = this.player.carriedPotions.length;
+          this.score.enterPortal({
+            levelIndex: this.levels.index,
+            deliveredCount: this.lastDeliveredCount,
+            timeRemaining: this.timeRemaining,
+            stability: this.carriedStability,
+            isTraining: Boolean(this.levels.current.isTraining),
+            isFinale: Boolean(this.levels.current.isFinale),
+          });
           this.player.carriedPotions.forEach((potion, index) => {
             const offset = (index - (this.lastDeliveredCount - 1) / 2) * 9;
             potion.beginDelivery(
@@ -255,7 +258,11 @@ export class Game {
     if (this.state === GameState.PAUSED) this.drawCenteredMessage("Paused", "Press P or Resume to continue");
     if (this.state === GameState.GAME_OVER) this.drawCenteredMessage(this.gameOverReason, "Press R to restart");
     if (this.state === GameState.LEVEL_COMPLETE) {
-      this.drawCenteredMessage("Delivery Confirmed", `${this.lastDeliveredCount} potions secured  •  +250 points`);
+      const breakdown = this.score.lastBreakdown;
+      const summary = breakdown
+        ? `${this.lastDeliveredCount} delivered  •  Level +${breakdown.total} (Stability +${breakdown.stabilityBonus}, Time +${breakdown.timeBonus}, Accuracy +${breakdown.accuracy})`
+        : `${this.lastDeliveredCount} potions secured`;
+      this.drawCenteredMessage("Delivery Confirmed", summary);
     }
     if (this.state === GameState.VICTORY) this.drawCenteredMessage("Ultimate Potion Master!", `Final score: ${this.score.score}  •  Press R for Menu`);
   }

@@ -137,19 +137,78 @@ export class ScoreManager {
   reset() {
     this.score = 0;
     this.levelScore = 0;
+    this.levelScores = new Map();
+    this.currentLevelIndex = 0;
+    this.awardedEvents = new Set();
+    this.dropsInLevel = 0;
+    this.lastBreakdown = null;
   }
 
-  collectPotion() {
-    this.levelScore += 100;
-    this.score += 100;
-  }
-
-  enterPortal() {
-    this.levelScore += 250;
-    this.score += 250;
-  }
-
-  beginLevel() {
+  beginLevel(levelIndex = 0) {
+    this.currentLevelIndex = levelIndex;
     this.levelScore = 0;
+    this.awardedEvents = new Set();
+    this.dropsInLevel = 0;
+    this.lastBreakdown = null;
+  }
+
+  registerDrop() {
+    this.dropsInLevel += 1;
+  }
+
+  collectPotion(potionId = null) {
+    if (potionId !== null) {
+      const key = `potion:${this.currentLevelIndex}:${potionId}`;
+      if (this.awardedEvents.has(key)) return 0;
+      this.awardedEvents.add(key);
+    }
+    const points = 100;
+    this.levelScore += points;
+    this.score += points;
+    return points;
+  }
+
+  enterPortal({
+    levelIndex = this.currentLevelIndex,
+    deliveredCount = 0,
+    timeRemaining = null,
+    stability = 1,
+    isTraining = false,
+    isFinale = false,
+  } = {}) {
+    const key = `portal:${levelIndex}`;
+    if (this.awardedEvents.has(key)) return this.lastBreakdown;
+    this.awardedEvents.add(key);
+
+    const delivery = deliveredCount * 100;
+    const accuracyFactor = Math.max(0, 1 - this.dropsInLevel * 0.2);
+    const accuracy = Math.round(accuracyFactor * 150);
+    const timeBonus = timeRemaining !== null ? Math.round(Math.max(0, timeRemaining) * 5) : 0;
+    const stabilityBonus = Math.round(Math.max(0, Math.min(1, stability)) * 100);
+    const completionBonus = 250 + (isTraining ? 100 : 0) + (isFinale ? 500 : 0);
+
+    const bonusTotal = delivery + accuracy + timeBonus + stabilityBonus + completionBonus;
+    this.levelScore += bonusTotal;
+    this.score += bonusTotal;
+
+    this.lastBreakdown = {
+      levelIndex,
+      delivery,
+      accuracy,
+      timeBonus,
+      stabilityBonus,
+      completionBonus,
+      total: this.levelScore,
+    };
+
+    const previous = this.levelScores.get(levelIndex);
+    if (!previous || this.levelScore >= previous.total) {
+      this.levelScores.set(levelIndex, { ...this.lastBreakdown });
+    }
+    return this.lastBreakdown;
+  }
+
+  getLevelScore(levelIndex) {
+    return this.levelScores.get(levelIndex)?.total ?? 0;
   }
 }
