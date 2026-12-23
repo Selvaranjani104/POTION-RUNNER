@@ -20,6 +20,23 @@ export const LEVELS = [
     ],
   },
   {
+    name: "Enchanted Forest",
+    accent: "#5cd692",
+    player: { x: 55, y: 255 },
+    potions: [[205, 125], [385, 410], [600, 130], [735, 395]],
+    enemies: [
+      { x: 305, y: 260, axis: "y", range: 115, speed: 75 },
+      { x: 585, y: 265, axis: "x", range: 105, speed: 85 },
+    ],
+    walls: [
+      wall(255, 0, 28, 175),
+      wall(255, 345, 28, 195),
+      wall(485, 170, 28, 195),
+      wall(700, 130, 28, 170),
+    ],
+    portal: [865, 410],
+  },
+  {
     name: "Moonlit Meadow",
     accent: "#65d6a6",
     player: { x: 60, y: 250 },
