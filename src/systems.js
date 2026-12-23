@@ -54,32 +54,66 @@ export class InputManager {
 
 export class CollisionSystem {
   static intersects(a, b) {
-    return a.active !== false && b.active !== false
-      && a.x < b.x + b.width && a.x + a.width > b.x
+    if (!a || !b || a.active === false || b.active === false) return false;
+    if (
+      !Number.isFinite(a.x) || !Number.isFinite(a.y)
+      || !Number.isFinite(b.x) || !Number.isFinite(b.y)
+    ) {
+      return false;
+    }
+    return a.x < b.x + b.width && a.x + a.width > b.x
       && a.y < b.y + b.height && a.y + a.height > b.y;
   }
 
+  static intersectsWithMargin(a, b, margin = 0) {
+    if (!a || !b || a.active === false || b.active === false) return false;
+    return a.x < b.x + b.width + margin
+      && a.x + a.width > b.x - margin
+      && a.y < b.y + b.height + margin
+      && a.y + a.height > b.y - margin;
+  }
+
+  static canCollectPotion(player, potion) {
+    if (!potion || !potion.canPickup) return false;
+    return this.intersectsWithMargin(player, potion, 3);
+  }
+
+  static isInDeliveryZone(entity, portal) {
+    return this.intersectsWithMargin(entity, portal, 2);
+  }
+
+  static hitsHazard(player, enemy) {
+    // Inset slightly so grazing the empty corners of a triangular hazard feels fair.
+    return this.intersectsWithMargin(player, enemy, -4);
+  }
+
   static resolveWalls(player, walls) {
-    for (const wall of walls) {
-      if (!this.intersects(player, wall)) continue;
-      const overlapLeft = player.x + player.width - wall.x;
-      const overlapRight = wall.x + wall.width - player.x;
-      const overlapTop = player.y + player.height - wall.y;
-      const overlapBottom = wall.y + wall.height - player.y;
-      const minimum = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
-      if (minimum === overlapLeft) {
-        player.x = wall.x - player.width;
-        if (player.velocityX > 0) player.velocityX = 0;
-      } else if (minimum === overlapRight) {
-        player.x = wall.x + wall.width;
-        if (player.velocityX < 0) player.velocityX = 0;
-      } else if (minimum === overlapTop) {
-        player.y = wall.y - player.height;
-        if (player.velocityY > 0) player.velocityY = 0;
-      } else if (minimum === overlapBottom) {
-        player.y = wall.y + wall.height;
-        if (player.velocityY < 0) player.velocityY = 0;
+    // Run up to two passes to cleanly resolve corner overlaps against multiple walls.
+    for (let pass = 0; pass < 2; pass += 1) {
+      let resolvedAny = false;
+      for (const wall of walls) {
+        if (!this.intersects(player, wall)) continue;
+        resolvedAny = true;
+        const overlapLeft = player.x + player.width - wall.x;
+        const overlapRight = wall.x + wall.width - player.x;
+        const overlapTop = player.y + player.height - wall.y;
+        const overlapBottom = wall.y + wall.height - player.y;
+        const minimum = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+        if (minimum === overlapLeft) {
+          player.x = wall.x - player.width;
+          if (player.velocityX > 0) player.velocityX = 0;
+        } else if (minimum === overlapRight) {
+          player.x = wall.x + wall.width;
+          if (player.velocityX < 0) player.velocityX = 0;
+        } else if (minimum === overlapTop) {
+          player.y = wall.y - player.height;
+          if (player.velocityY > 0) player.velocityY = 0;
+        } else if (minimum === overlapBottom) {
+          player.y = wall.y + wall.height;
+          if (player.velocityY < 0) player.velocityY = 0;
+        }
       }
+      if (!resolvedAny) break;
     }
   }
 

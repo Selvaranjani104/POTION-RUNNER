@@ -120,7 +120,7 @@ export class Game {
 
       for (const enemy of this.levels.enemies) {
         enemy.update(dt);
-        if (CollisionSystem.intersects(this.player, enemy)) {
+        if (CollisionSystem.hitsHazard(this.player, enemy)) {
           this.loseLife();
           break;
         }
@@ -128,7 +128,7 @@ export class Game {
 
       if (this.state === GameState.PLAYING) {
         for (const potion of this.levels.potions) {
-          if (potion.canPickup && CollisionSystem.intersects(this.player, potion)) {
+          if (CollisionSystem.canCollectPotion(this.player, potion)) {
             if (!this.player.canCarryMore) {
               this.dropNotice = `Carry limit reached (${this.player.maxCarry}) — drop potions to pick up more`;
               this.dropNoticeTimer = 1.5;
@@ -141,7 +141,7 @@ export class Game {
           }
         }
 
-        if (this.levels.complete && CollisionSystem.intersects(this.player, this.levels.portal)) {
+        if (this.levels.complete && CollisionSystem.isInDeliveryZone(this.player, this.levels.portal)) {
           this.score.enterPortal();
           if (this.levels.current.isTraining) {
             this.score.score += 100;
