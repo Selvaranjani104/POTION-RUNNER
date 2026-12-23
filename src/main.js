@@ -9,9 +9,46 @@ const pauseButton = document.querySelector("#pause-button");
 const dropButton = document.querySelector("#drop-button");
 const mainMenuButton = document.querySelector("#main-menu-button");
 const levelList = document.querySelector("#level-list");
+const UNLOCKED_STORAGE_KEY = "potion-runner-unlocked";
+
+function loadUnlockedLevel() {
+  try {
+    const saved = Number(localStorage.getItem(UNLOCKED_STORAGE_KEY));
+    if (Number.isInteger(saved) && saved >= 0) {
+      return Math.min(LEVELS.length - 1, saved);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+  return 0;
+}
+
+let unlockedLevel = loadUnlockedLevel();
+
+function unlockLevel(index) {
+  const clamped = Math.max(0, Math.min(LEVELS.length - 1, index));
+  if (clamped > unlockedLevel) {
+    unlockedLevel = clamped;
+    try {
+      localStorage.setItem(UNLOCKED_STORAGE_KEY, String(unlockedLevel));
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+    renderLevelList();
+  }
+}
+
 const input = new InputManager();
 const audio = new AudioManager();
-const game = new Game({ canvas, input, overlay, pauseButton, dropButton, audio });
+const game = new Game({
+  canvas,
+  input,
+  overlay,
+  pauseButton,
+  dropButton,
+  audio,
+  onLevelUnlocked: unlockLevel,
+});
 
 game.levels.load(0);
 game.render();
@@ -23,9 +60,25 @@ function setMenuVisibility(isVisible) {
   mainMenuButton.hidden = isVisible;
 }
 
+function renderLevelList() {
+  levelList.innerHTML = "";
+  for (const [index, level] of LEVELS.entries()) {
+    const isLocked = index > unlockedLevel;
+    const button = document.createElement("button");
+    button.className = "level-option";
+    button.type = "button";
+    button.dataset.levelIndex = String(index);
+    button.disabled = isLocked;
+    const numLabel = String(index + 1).padStart(2, "0");
+    button.innerHTML = `<span class="level-number">${numLabel}</span><span class="level-name">${level.name}</span><span class="level-arrow" aria-hidden="true">${isLocked ? "🔒" : "→"}</span>`;
+    levelList.append(button);
+  }
+}
+
 function showMenu(view = "main") {
   input.clear();
   game.returnToMenu();
+  if (view === "levels") renderLevelList();
   setMenuVisibility(true);
   for (const section of document.querySelectorAll("[data-menu-view]")) {
     section.hidden = section.dataset.menuView !== view;
@@ -40,16 +93,8 @@ function startGame(levelIndex = 0) {
   setMenuVisibility(false);
 }
 
+renderLevelList();
 showMenu();
-
-for (const [index, level] of LEVELS.entries()) {
-  const button = document.createElement("button");
-  button.className = "level-option";
-  button.type = "button";
-  button.dataset.levelIndex = String(index);
-  button.innerHTML = `<span class="level-number">0${index + 1}</span><span class="level-name">${level.name}</span><span class="level-arrow" aria-hidden="true">→</span>`;
-  levelList.append(button);
-}
 
 document.querySelector("#play-button").addEventListener("click", () => startGame());
 document.querySelector("#guide-play-button").addEventListener("click", () => startGame());
@@ -129,8 +174,12 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyP") game.togglePause();
   if (event.code === "KeyQ") game.dropPotions();
   if (event.code === "Escape" && game.state !== GameState.MENU) showMenu();
-  if (event.code === "KeyR" && (game.state === GameState.GAME_OVER || game.state === GameState.VICTORY)) {
-    showMenu();
+  if (event.code === "KeyR") {
+    if (game.state === GameState.GAME_OVER) {
+      game.restartLevel();
+    } else if (game.state === GameState.VICTORY) {
+      showMenu();
+    }
   }
 });
 

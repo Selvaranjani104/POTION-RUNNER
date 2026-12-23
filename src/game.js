@@ -13,13 +13,14 @@ export const GameState = Object.freeze({
 });
 
 export class Game {
-  constructor({ canvas, input, overlay, pauseButton, dropButton, audio = null }) {
+  constructor({ canvas, input, overlay, pauseButton, dropButton, audio = null, onLevelUnlocked = null }) {
     this.renderer = new RenderingSystem(canvas);
     this.input = input;
     this.overlay = overlay;
     this.pauseButton = pauseButton;
     this.dropButton = dropButton;
     this.audio = audio;
+    this.onLevelUnlocked = onLevelUnlocked;
     this.player = new Player(60, 250);
     this.levels = new LevelManager(this.player);
     this.score = new ScoreManager();
@@ -52,6 +53,15 @@ export class Game {
 
   returnToMenu() {
     this.state = GameState.MENU;
+  }
+
+  restartLevel() {
+    this.dropNoticeTimer = 0;
+    this.dropNotice = "";
+    this.lastDeliveredCount = 0;
+    this.loadLevel();
+    this.state = GameState.PLAYING;
+    this.pauseButton.innerHTML = '<span aria-hidden="true">Ⅱ</span><span>Pause</span>';
   }
 
   loadLevel() {
@@ -258,6 +268,7 @@ export class Game {
             this.audio?.playVictory();
           } else {
             this.audio?.playLevelComplete();
+            this.onLevelUnlocked?.(this.levels.index + 1);
           }
           this.state = GameState.LEVEL_COMPLETE;
           this.levelTransitionTimer = 1.4;
