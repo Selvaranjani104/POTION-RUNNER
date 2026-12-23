@@ -13,12 +13,13 @@ export const GameState = Object.freeze({
 });
 
 export class Game {
-  constructor({ canvas, input, overlay, pauseButton, dropButton }) {
+  constructor({ canvas, input, overlay, pauseButton, dropButton, audio = null }) {
     this.renderer = new RenderingSystem(canvas);
     this.input = input;
     this.overlay = overlay;
     this.pauseButton = pauseButton;
     this.dropButton = dropButton;
+    this.audio = audio;
     this.player = new Player(60, 250);
     this.levels = new LevelManager(this.player);
     this.score = new ScoreManager();
@@ -74,6 +75,7 @@ export class Game {
     this.state = GameState.GAME_OVER;
     this.gameOverReason = reason;
     this.player.stop();
+    this.audio?.playGameOver();
   }
 
   dropPotions() {
@@ -133,6 +135,7 @@ export class Game {
         if (jostled && this.jostleCooldown === 0) {
           this.carriedStability = Math.max(0, this.carriedStability - 0.12);
           this.jostleCooldown = 0.28;
+          this.audio?.playCollision();
         }
         const drainRate = this.levels.current.stabilityDrain ?? 0.045;
         if (this.player.isMoving) {
@@ -173,6 +176,7 @@ export class Game {
             const firstPickup = !potion.hasBeenCollected;
             if (this.player.collectPotion(potion) && firstPickup) {
               this.score.collectPotion(index);
+              this.audio?.playPickup();
             }
           }
         });
@@ -197,6 +201,12 @@ export class Game {
             );
           });
           this.player.beginDelivery(this.levels.portal);
+          this.audio?.playDelivery();
+          if (this.levels.finished) {
+            this.audio?.playVictory();
+          } else {
+            this.audio?.playLevelComplete();
+          }
           this.state = GameState.LEVEL_COMPLETE;
           this.levelTransitionTimer = 1.4;
         }

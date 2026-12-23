@@ -83,6 +83,14 @@
               <p class="eyebrow">Make the adventure yours</p>
               <h2 class="view-title">Settings</h2>
               <div class="settings-list">
+                <label class="setting-row" for="mute-setting">
+                  <span><strong>Mute audio</strong><small>Silence background music and sound effects</small></span>
+                  <input id="mute-setting" type="checkbox" />
+                </label>
+                <label class="setting-row" for="volume-setting">
+                  <span><strong>Volume</strong><small>Adjust master music and effects volume</small></span>
+                  <input id="volume-setting" type="range" min="0" max="100" step="5" value="45" />
+                </label>
                 <label class="setting-row" for="touch-setting">
                   <span><strong>Touch controls</strong><small>Show the movement pad on any device</small></span>
                   <input id="touch-setting" type="checkbox" />

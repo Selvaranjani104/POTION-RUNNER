@@ -1,6 +1,7 @@
 import { Game, GameState } from "./game.js";
 import { LEVELS } from "./levels.js";
 import { InputManager } from "./systems.js";
+import { AudioManager } from "./audio.js";
 
 const canvas = document.querySelector("#game-canvas");
 const overlay = document.querySelector("#start-screen");
@@ -9,7 +10,8 @@ const dropButton = document.querySelector("#drop-button");
 const mainMenuButton = document.querySelector("#main-menu-button");
 const levelList = document.querySelector("#level-list");
 const input = new InputManager();
-const game = new Game({ canvas, input, overlay, pauseButton, dropButton });
+const audio = new AudioManager();
+const game = new Game({ canvas, input, overlay, pauseButton, dropButton, audio });
 
 game.levels.load(0);
 game.render();
@@ -76,6 +78,30 @@ document.querySelector("#touch-setting").addEventListener("change", (event) => {
 
 document.querySelector("#motion-setting").addEventListener("change", (event) => {
   document.body.classList.toggle("reduced-motion", event.target.checked);
+});
+
+const muteSetting = document.querySelector("#mute-setting");
+const volumeSetting = document.querySelector("#volume-setting");
+if (muteSetting) {
+  muteSetting.checked = audio.muted;
+  muteSetting.addEventListener("change", (event) => {
+    audio.setMuted(event.target.checked);
+    audio.playButton();
+  });
+}
+if (volumeSetting) {
+  volumeSetting.value = String(Math.round(audio.volume * 100));
+  volumeSetting.addEventListener("input", (event) => {
+    audio.setVolume(Number(event.target.value) / 100);
+  });
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("button")) {
+    audio.ensureContext();
+    audio.startMusic();
+    audio.playButton();
+  }
 });
 
 for (const button of document.querySelectorAll("[data-control]")) {
