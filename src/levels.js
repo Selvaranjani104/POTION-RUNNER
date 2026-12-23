@@ -37,6 +37,26 @@ export const LEVELS = [
     portal: [865, 410],
   },
   {
+    name: "Crystal Dungeon",
+    accent: "#74b2ff",
+    player: { x: 50, y: 253 },
+    potions: [[200, 105], [460, 250], [515, 420], [745, 110]],
+    enemies: [
+      { x: 310, y: 210, axis: "y", range: 110, speed: 95 },
+      { x: 480, y: 165, axis: "x", range: 105, speed: 100 },
+      { x: 660, y: 310, axis: "y", range: 105, speed: 105 },
+    ],
+    walls: [
+      wall(150, 175, 140, 26),
+      wall(265, 0, 26, 175),
+      wall(355, 260, 26, 280),
+      wall(585, 0, 26, 240),
+      wall(585, 345, 26, 195),
+      wall(700, 210, 120, 26),
+    ],
+    portal: [875, 243],
+  },
+  {
     name: "Moonlit Meadow",
     accent: "#65d6a6",
     player: { x: 60, y: 250 },
