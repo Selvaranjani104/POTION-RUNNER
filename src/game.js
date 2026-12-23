@@ -158,13 +158,15 @@ export class Game {
 
   render() {
     const level = this.levels.current;
-    this.renderer.clear(level.accent);
-    this.renderer.drawGrid();
+    const levelIndex = this.levels.index;
+    const time = this.player.animationTime;
+    this.renderer.drawEnvironment(levelIndex, time);
 
-    for (const wall of this.levels.walls) this.renderer.drawWall(wall);
+    for (const potion of this.levels.potions) this.renderer.drawPotionStation(potion, levelIndex, time);
+    for (const wall of this.levels.walls) this.renderer.drawWall(wall, levelIndex);
     for (const enemy of this.levels.enemies) this.renderer.drawEnemy(enemy);
     for (const potion of this.levels.potions) this.renderer.drawPotion(potion);
-    this.renderer.drawPortal(this.levels.portal, this.levels.complete);
+    this.renderer.drawPortal(this.levels.portal, this.levels.complete, levelIndex, time);
     this.renderer.drawPlayer(this.player);
     if (this.player.deliveryTime === null) this.renderer.drawCarriedPotions(this.player);
 

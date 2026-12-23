@@ -225,6 +225,8 @@ export class Potion extends RectObject {
   constructor(x, y, type = "moonwell") {
     super({ x, y, width: 26, height: 32, kind: "potion" });
     this.type = type;
+    this.stationX = x + 13;
+    this.stationY = y + 16;
     this.state = PotionState.AVAILABLE;
     this.stability = 1;
     this.hasBeenCollected = false;

@@ -1,4 +1,5 @@
 import { POTION_TYPES, PotionState } from "./entities.js";
+import { getEnvironment } from "./environments.js";
 
 export class RenderingSystem {
   constructor(canvas) {
@@ -49,6 +50,209 @@ export class RenderingSystem {
     this.context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
   }
 
+  drawEnvironment(levelIndex, time = 0) {
+    const env = getEnvironment(levelIndex);
+    const context = this.context;
+    const width = this.logicalWidth;
+    const height = this.logicalHeight;
+
+    // Background gradient
+    const gradient = context.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, env.bgTop);
+    gradient.addColorStop(1, env.bgBottom);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, height);
+
+    // Subtle atmospheric vignette / radial glow
+    const glow = context.createRadialGradient(width * 0.55, height * 0.45, 40, width * 0.55, height * 0.45, 460);
+    glow.addColorStop(0, env.glowColor);
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    context.fillStyle = glow;
+    context.fillRect(0, 0, width, height);
+
+    // Subtle grid for visual consistency across environments
+    this.drawGrid();
+
+    // Terrain / pathways connecting key landmarks
+    if (env.pathPoints && env.pathPoints.length > 1) {
+      context.save();
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.strokeStyle = env.pathFill;
+      context.lineWidth = 44;
+      context.beginPath();
+      env.pathPoints.forEach(([px, py], i) => {
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      });
+      context.stroke();
+
+      context.strokeStyle = env.pathStroke;
+      context.lineWidth = 1.5;
+      context.setLineDash([8, 12]);
+      context.stroke();
+      context.restore();
+    }
+
+    // Environment-specific decorative elements
+    for (const item of env.decor) {
+      this.drawDecorItem(item, env, time);
+    }
+
+    // Ambient floating particles (fireflies, embers, spores, snow, stardust)
+    context.save();
+    context.fillStyle = env.particleColor;
+    for (let i = 0; i < 18; i += 1) {
+      const seed = i * 97.31 + levelIndex * 31.7;
+      const px = ((seed * 13.7 + time * (env.id === "frost" ? 10 : 6) * (i % 2 === 0 ? 1 : -0.6)) % width + width) % width;
+      const py = ((seed * 7.3 + (env.id === "crypt" ? -time * 14 : env.id === "frost" ? time * 18 : Math.sin(time * 0.9 + i) * 14)) % (height - 72) + (height - 72)) % (height - 72) + 70;
+      const alpha = 0.28 + 0.35 * Math.abs(Math.sin(time * 1.4 + i));
+      context.globalAlpha = alpha;
+      context.beginPath();
+      context.arc(px, py, env.id === "frost" ? 2.1 : 1.7, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+  }
+
+  drawDecorItem(item, env, time) {
+    const context = this.context;
+    context.save();
+    if (item.type === "moon") {
+      context.fillStyle = "rgba(241, 223, 138, 0.14)";
+      context.beginPath();
+      context.arc(item.x, item.y, item.r * 1.5, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "rgba(247, 241, 221, 0.24)";
+      context.beginPath();
+      context.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+      context.fill();
+    } else if (item.type === "tree") {
+      context.fillStyle = "rgba(18, 46, 38, 0.55)";
+      context.beginPath();
+      context.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "rgba(101, 214, 166, 0.22)";
+      context.lineWidth = 1.5;
+      context.stroke();
+    } else if (item.type === "mushroom") {
+      context.fillStyle = "rgba(101, 214, 166, 0.28)";
+      context.beginPath();
+      context.arc(item.x, item.y, 7, Math.PI, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "rgba(247, 241, 221, 0.28)";
+      context.fillRect(item.x - 2, item.y, 4, 6);
+    } else if (item.type === "stone") {
+      context.fillStyle = "rgba(218, 224, 200, 0.14)";
+      context.beginPath();
+      context.ellipse(item.x, item.y, 12, 7, 0.2, 0, Math.PI * 2);
+      context.fill();
+    } else if (item.type === "pillar" || item.type === "starPillar") {
+      context.fillStyle = item.type === "starPillar" ? "rgba(66, 45, 104, 0.55)" : "rgba(66, 39, 57, 0.55)";
+      context.strokeStyle = item.type === "starPillar" ? "rgba(241, 223, 138, 0.3)" : "rgba(231, 92, 120, 0.28)";
+      context.lineWidth = 1.4;
+      context.fillRect(item.x - 10, item.y - 10, 20, 20);
+      context.strokeRect(item.x - 10, item.y - 10, 20, 20);
+    } else if (item.type === "brazier") {
+      const flicker = 0.75 + Math.sin(time * 9 + item.x) * 0.2;
+      context.fillStyle = "rgba(42, 25, 37, 0.7)";
+      context.beginPath();
+      context.arc(item.x, item.y, 9, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = `rgba(255, 132, 93, ${0.45 * flicker})`;
+      context.beginPath();
+      context.arc(item.x, item.y - 2, 5.5, 0, Math.PI * 2);
+      context.fill();
+    } else if (item.type === "banner") {
+      context.fillStyle = "rgba(180, 48, 76, 0.28)";
+      context.beginPath();
+      context.moveTo(item.x - 9, item.y);
+      context.lineTo(item.x + 9, item.y);
+      context.lineTo(item.x + 9, item.y + 24);
+      context.lineTo(item.x, item.y + 18);
+      context.lineTo(item.x - 9, item.y + 24);
+      context.closePath();
+      context.fill();
+    } else if (item.type === "skull") {
+      context.fillStyle = "rgba(247, 241, 221, 0.16)";
+      context.beginPath();
+      context.arc(item.x, item.y, 6, 0, Math.PI * 2);
+      context.fill();
+    } else if (item.type === "pool") {
+      context.fillStyle = "rgba(116, 206, 78, 0.16)";
+      context.beginPath();
+      context.ellipse(item.x, item.y, item.rx, item.ry, 0, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "rgba(136, 217, 95, 0.28)";
+      context.lineWidth = 1.2;
+      context.stroke();
+    } else if (item.type === "vine" || item.type === "fern") {
+      context.strokeStyle = "rgba(136, 217, 95, 0.26)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(item.x, item.y, 12, 0.2, Math.PI * 1.4);
+      context.stroke();
+    } else if (item.type === "crystal") {
+      context.translate(item.x, item.y);
+      context.scale(item.s, item.s);
+      context.fillStyle = "rgba(130, 218, 238, 0.26)";
+      context.strokeStyle = "rgba(218, 247, 255, 0.36)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(0, -14);
+      context.lineTo(8, 0);
+      context.lineTo(0, 12);
+      context.lineTo(-8, 0);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    } else if (item.type === "snowdrift") {
+      context.fillStyle = "rgba(218, 247, 255, 0.08)";
+      context.beginPath();
+      context.ellipse(item.x, item.y, item.rx, item.ry, 0, 0, Math.PI * 2);
+      context.fill();
+    } else if (item.type === "runeTile") {
+      context.strokeStyle = env.pathStroke;
+      context.lineWidth = 1.2;
+      context.beginPath();
+      context.moveTo(item.x, item.y - 12);
+      context.lineTo(item.x + 12, item.y);
+      context.lineTo(item.x, item.y + 12);
+      context.lineTo(item.x - 12, item.y);
+      context.closePath();
+      context.stroke();
+    } else if (item.type === "astroRing") {
+      context.strokeStyle = "rgba(241, 223, 138, 0.11)";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  drawPotionStation(potion, levelIndex, time = 0) {
+    const env = getEnvironment(levelIndex);
+    const context = this.context;
+    const pulse = 0.75 + Math.sin(time * 2.5 + potion.stationX) * 0.2;
+    context.save();
+    context.translate(potion.stationX, potion.stationY);
+    context.fillStyle = "rgba(9, 6, 23, 0.42)";
+    context.beginPath();
+    context.ellipse(0, 6, 20, 12, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = env.stationColor;
+    context.globalAlpha = 0.35 * pulse;
+    context.lineWidth = 1.6;
+    context.beginPath();
+    context.ellipse(0, 6, 18, 10, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.globalAlpha = 0.55;
+    context.fillStyle = env.wallTop;
+    context.fillRect(-10, 3, 20, 6);
+    context.restore();
+  }
+
   drawGrid() {
     this.context.fillStyle = "rgba(255, 255, 255, 0.025)";
     for (let x = 0; x < this.logicalWidth; x += 40) {
@@ -64,11 +268,14 @@ export class RenderingSystem {
     this.context.fillRect(object.x, object.y, object.width, object.height);
   }
 
-  drawWall(wall) {
-    this.context.fillStyle = this.colors.ink700;
+  drawWall(wall, levelIndex = 0) {
+    const env = getEnvironment(levelIndex);
+    this.context.fillStyle = env.wallFill;
     this.context.fillRect(wall.x, wall.y, wall.width, wall.height);
-    this.context.strokeStyle = "rgba(166, 140, 255, 0.38)";
-    this.context.strokeRect(wall.x + 2, wall.y + 2, wall.width - 4, wall.height - 4);
+    this.context.fillStyle = env.wallTop;
+    this.context.fillRect(wall.x, wall.y, wall.width, Math.min(8, wall.height));
+    this.context.strokeStyle = env.wallStroke;
+    this.context.strokeRect(wall.x + 1.5, wall.y + 1.5, wall.width - 3, wall.height - 3);
   }
 
   drawPlayer(player) {
@@ -342,15 +549,44 @@ export class RenderingSystem {
     context.restore();
   }
 
-  drawPortal(portal, active) {
-    this.context.save();
-    this.context.translate(portal.centerX, portal.centerY);
-    this.context.strokeStyle = active ? this.colors.gold : "#77708d";
-    this.context.lineWidth = active ? 8 : 5;
-    this.context.beginPath();
-    this.context.ellipse(0, 0, 18, 25, 0, 0, Math.PI * 2);
-    this.context.stroke();
-    this.context.restore();
+  drawPortal(portal, active, levelIndex = 0, time = 0) {
+    const env = getEnvironment(levelIndex);
+    const context = this.context;
+    const pulse = active ? 1 + Math.sin(time * 4) * 0.06 : 1;
+    context.save();
+    context.translate(portal.centerX, portal.centerY);
+
+    // Delivery platform base
+    context.fillStyle = "rgba(9, 6, 23, 0.55)";
+    context.beginPath();
+    context.ellipse(0, 20, 28, 9, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = active ? env.portalColor : env.wallStroke;
+    context.lineWidth = 1.4;
+    context.stroke();
+
+    // Active glow
+    if (active) {
+      context.fillStyle = "rgba(241, 223, 138, 0.16)";
+      context.beginPath();
+      context.ellipse(0, 0, 24 * pulse, 30 * pulse, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    // Main gate ring
+    context.strokeStyle = active ? this.colors.gold : "#77708d";
+    context.lineWidth = active ? 7 : 5;
+    context.beginPath();
+    context.ellipse(0, 0, 18, 25, 0, 0, Math.PI * 2);
+    context.stroke();
+
+    // Inner rune ring
+    context.strokeStyle = active ? env.stationColor : "rgba(187, 181, 207, 0.3)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.ellipse(0, 0, 12, 18, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
   }
 
   drawHud(levelIndex, levelName, score, potionCount, carriedCount, portalActive) {
