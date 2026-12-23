@@ -237,6 +237,33 @@ export const ENVIRONMENTS = [
     ],
     pathPoints: [[60, 270], [210, 120], [480, 270], [740, 120], [740, 420], [210, 420], [880, 270]],
   },
+  {
+    id: "master",
+    name: "Ultimate Potion Master",
+    bgTop: "#090418",
+    bgBottom: "#2a1142",
+    glowColor: "rgba(241, 223, 138, 0.22)",
+    pathFill: "rgba(241, 223, 138, 0.1)",
+    pathStroke: "rgba(241, 223, 138, 0.36)",
+    wallFill: "#211235",
+    wallTop: "#3e2260",
+    wallStroke: "rgba(241, 223, 138, 0.56)",
+    stationColor: "#f1df8a",
+    portalColor: "#f1df8a",
+    particleColor: "rgba(255, 232, 168, 0.65)",
+    decor: [
+      { type: "astroRing", x: 480, y: 270, r: 105 },
+      { type: "astroRing", x: 480, y: 270, r: 185 },
+      { type: "astroRing", x: 480, y: 270, r: 255 },
+      { type: "starPillar", x: 100, y: 120 },
+      { type: "starPillar", x: 860, y: 120 },
+      { type: "starPillar", x: 100, y: 440 },
+      { type: "starPillar", x: 860, y: 440 },
+      { type: "brazier", x: 325, y: 270 },
+      { type: "brazier", x: 635, y: 270 },
+    ],
+    pathPoints: [[60, 270], [180, 105], [480, 105], [780, 105], [780, 435], [480, 435], [180, 435], [885, 270]],
+  },
 ];
 
 export function getEnvironment(levelIndex) {

@@ -145,6 +145,8 @@ export class Game {
           this.score.enterPortal();
           if (this.levels.current.isTraining) {
             this.score.score += 100;
+          } else if (this.levels.current.isFinale) {
+            this.score.score += 500;
           }
           this.lastDeliveredCount = this.player.carriedPotions.length;
           this.player.carriedPotions.forEach((potion, index) => {
@@ -216,7 +218,7 @@ export class Game {
     if (this.state === GameState.LEVEL_COMPLETE) {
       this.drawCenteredMessage("Delivery Confirmed", `${this.lastDeliveredCount} potions secured  •  +250 points`);
     }
-    if (this.state === GameState.VICTORY) this.drawCenteredMessage("Potion Master!", `Final score: ${this.score.score}`);
+    if (this.state === GameState.VICTORY) this.drawCenteredMessage("Ultimate Potion Master!", `Final score: ${this.score.score}  •  Press R for Menu`);
   }
 
   getTrainingTip() {

@@ -139,6 +139,31 @@ export const LEVELS = [
     ],
     portal: [875, 243],
   },
+  {
+    name: "Ultimate Potion Master",
+    accent: "#f1df8a",
+    isFinale: true,
+    timeLimit: 90,
+    stabilityTime: 0.9,
+    player: { x: 48, y: 253 },
+    potions: [[175, 100], [465, 100], [755, 100], [175, 420], [465, 420], [755, 420]],
+    enemies: [
+      { x: 265, y: 250, axis: "y", range: 135, speed: 155 },
+      { x: 480, y: 185, axis: "x", range: 170, speed: 165 },
+      { x: 685, y: 250, axis: "y", range: 135, speed: 170 },
+      { x: 480, y: 355, axis: "x", range: 170, speed: 175 },
+      { x: 480, y: 270, axis: "x", range: 120, speed: 185 },
+    ],
+    walls: [
+      wall(145, 180, 95, 26),
+      wall(145, 335, 95, 26),
+      wall(415, 150, 130, 24),
+      wall(415, 370, 130, 24),
+      wall(715, 180, 95, 26),
+      wall(715, 335, 95, 26),
+    ],
+    portal: [880, 243],
+  },
 ];
 
 export class LevelManager {
