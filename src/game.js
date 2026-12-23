@@ -28,6 +28,8 @@ export class Game {
     this.dropNotice = "";
     this.lastDeliveredCount = 0;
     this.trainingMoved = false;
+    this.timeRemaining = null;
+    this.gameOverReason = "Caught!";
   }
 
   start(levelIndex = 0) {
@@ -50,6 +52,8 @@ export class Game {
     this.levels.load(this.levels.index);
     this.score.beginLevel();
     this.trainingMoved = false;
+    this.timeRemaining = this.levels.current.timeLimit ?? null;
+    this.gameOverReason = "Caught!";
   }
 
   togglePause() {
@@ -62,8 +66,9 @@ export class Game {
     }
   }
 
-  loseLife() {
+  loseLife(reason = "Caught!") {
     this.state = GameState.GAME_OVER;
+    this.gameOverReason = reason;
     this.player.stop();
   }
 
@@ -88,14 +93,22 @@ export class Game {
   update(dt) {
     if (this.state === GameState.PLAYING || this.state === GameState.LEVEL_COMPLETE) {
       this.player.updateAnimation(dt);
+      const stabilityTime = this.levels.current.stabilityTime ?? 0.35;
       for (const potion of this.levels.potions) {
         potion.update(dt, {
           width: this.renderer.logicalWidth,
           height: this.renderer.logicalHeight,
-        });
+        }, stabilityTime);
       }
     }
     if (this.state === GameState.PLAYING) {
+      if (this.timeRemaining !== null) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        if (this.timeRemaining === 0) {
+          this.loseLife("Time's Up!");
+          return;
+        }
+      }
       this.dropNoticeTimer = Math.max(0, this.dropNoticeTimer - dt);
       const bounds = {
         width: this.renderer.logicalWidth,
@@ -184,6 +197,7 @@ export class Game {
       this.levels.remaining,
       this.player.carriedPotions.length,
       this.levels.complete,
+      this.timeRemaining,
     );
 
     if (level.isTraining && this.state === GameState.PLAYING) {
@@ -198,7 +212,7 @@ export class Game {
     }
 
     if (this.state === GameState.PAUSED) this.drawCenteredMessage("Paused", "Press P or Resume to continue");
-    if (this.state === GameState.GAME_OVER) this.drawCenteredMessage("Caught!", "Press R to restart");
+    if (this.state === GameState.GAME_OVER) this.drawCenteredMessage(this.gameOverReason, "Press R to restart");
     if (this.state === GameState.LEVEL_COMPLETE) {
       this.drawCenteredMessage("Delivery Confirmed", `${this.lastDeliveredCount} potions secured  •  +250 points`);
     }

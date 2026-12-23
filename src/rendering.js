@@ -589,7 +589,7 @@ export class RenderingSystem {
     context.restore();
   }
 
-  drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive) {
+  drawHud(levelIndex, totalLevels, levelName, score, potionCount, carriedCount, portalActive, timeRemaining = null) {
     this.context.fillStyle = "rgba(9, 6, 23, 0.88)";
     this.context.fillRect(0, 0, this.logicalWidth, 68);
     this.context.strokeStyle = "rgba(166, 140, 255, 0.18)";
@@ -606,7 +606,8 @@ export class RenderingSystem {
     this.context.textAlign = "right";
     this.context.fillStyle = this.colors.parchment;
     this.context.font = "800 15px Inter, system-ui, sans-serif";
-    this.context.fillText(`LEFT ${potionCount}  •  HELD ${carriedCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
+    const timeText = timeRemaining !== null ? `TIME ${Math.ceil(timeRemaining)}s  •  ` : "";
+    this.context.fillText(`${timeText}LEFT ${potionCount}  •  HELD ${carriedCount}  •  SCORE ${score}`, this.logicalWidth - 24, 38);
     this.context.textAlign = "left";
     if (!portalActive) {
       this.context.fillStyle = this.colors.mist;

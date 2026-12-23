@@ -210,6 +210,33 @@ export const ENVIRONMENTS = [
     ],
     pathPoints: [[65, 267], [180, 95], [480, 95], [780, 95], [780, 445], [480, 445], [180, 445], [905, 267]],
   },
+  {
+    id: "trial",
+    name: "The Alchemist's Trial",
+    bgTop: "#14071d",
+    bgBottom: "#34122a",
+    glowColor: "rgba(241, 223, 138, 0.16)",
+    pathFill: "rgba(241, 223, 138, 0.08)",
+    pathStroke: "rgba(241, 223, 138, 0.3)",
+    wallFill: "#2a162d",
+    wallTop: "#492446",
+    wallStroke: "rgba(241, 223, 138, 0.5)",
+    stationColor: "#f1df8a",
+    portalColor: "#f1df8a",
+    particleColor: "rgba(255, 214, 130, 0.6)",
+    decor: [
+      { type: "astroRing", x: 480, y: 270, r: 190 },
+      { type: "brazier", x: 145, y: 120 },
+      { type: "brazier", x: 145, y: 425 },
+      { type: "brazier", x: 815, y: 120 },
+      { type: "brazier", x: 815, y: 425 },
+      { type: "runeTile", x: 480, y: 115 },
+      { type: "runeTile", x: 480, y: 430 },
+      { type: "banner", x: 300, y: 90 },
+      { type: "banner", x: 660, y: 90 },
+    ],
+    pathPoints: [[60, 270], [210, 120], [480, 270], [740, 120], [740, 420], [210, 420], [880, 270]],
+  },
 ];
 
 export function getEnvironment(levelIndex) {

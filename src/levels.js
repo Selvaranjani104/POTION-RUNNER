@@ -117,6 +117,28 @@ export const LEVELS = [
     walls: [wall(300, 0, 28, 130), wall(300, 410, 28, 130), wall(620, 130, 28, 280), wall(430, 230, 190, 28)],
     portal: [890, 250],
   },
+  {
+    name: "The Alchemist's Trial",
+    accent: "#f1df8a",
+    timeLimit: 75,
+    stabilityTime: 0.75,
+    player: { x: 50, y: 253 },
+    potions: [[200, 105], [460, 105], [725, 105], [200, 415], [725, 415]],
+    enemies: [
+      { x: 300, y: 245, axis: "y", range: 130, speed: 135 },
+      { x: 480, y: 195, axis: "x", range: 145, speed: 145 },
+      { x: 640, y: 295, axis: "y", range: 130, speed: 150 },
+      { x: 480, y: 350, axis: "x", range: 165, speed: 155 },
+    ],
+    walls: [
+      wall(165, 185, 110, 26),
+      wall(165, 330, 110, 26),
+      wall(415, 240, 130, 26),
+      wall(680, 185, 110, 26),
+      wall(680, 330, 110, 26),
+    ],
+    portal: [875, 243],
+  },
 ];
 
 export class LevelManager {

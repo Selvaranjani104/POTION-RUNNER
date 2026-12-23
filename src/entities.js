@@ -272,7 +272,7 @@ export class Potion extends RectObject {
     this.deliveryAge = -delay;
   }
 
-  update(dt, bounds) {
+  update(dt, bounds, stabilityTime = 0.35) {
     this.animationTime += dt;
     if (this.state === PotionState.DROPPED) {
       this.dropAge += dt;
@@ -298,7 +298,7 @@ export class Potion extends RectObject {
 
       const grounded = this.y >= floor && this.velocityY === 0;
       this.stability = grounded
-        ? Math.min(this.stability + dt / 0.35, 1)
+        ? Math.min(this.stability + dt / stabilityTime, 1)
         : Math.max(this.stability - dt * 2, 0);
       if (this.stability >= 1) {
         this.state = PotionState.STABLE;
