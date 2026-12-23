@@ -108,12 +108,21 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+const FIXED_DT = 1 / 60;
+const MAX_FRAME_DT = 0.05;
+let accumulator = 0;
 let previousTime = performance.now();
 
 function frame(currentTime) {
-  const dt = Math.min((currentTime - previousTime) / 1000, 0.033);
+  const frameDt = Math.min(Math.max(0, (currentTime - previousTime) / 1000), MAX_FRAME_DT);
   previousTime = currentTime;
-  game.update(dt);
+  accumulator += frameDt;
+
+  while (accumulator >= FIXED_DT) {
+    game.update(FIXED_DT);
+    accumulator -= FIXED_DT;
+  }
+
   game.render();
   requestAnimationFrame(frame);
 }

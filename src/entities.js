@@ -20,7 +20,15 @@ export class RectObject {
 export class Player extends RectObject {
   constructor(x, y) {
     super({ x, y, width: 34, height: 34, kind: "player" });
-    this.speed = 220;
+    this.baseSpeed = 230;
+    this.minSpeed = 140;
+    this.carrySpeedPenalty = 14;
+    this.maxCarry = 6;
+    this.acceleration = 1600;
+    this.deceleration = 1800;
+    this.speed = this.baseSpeed;
+    this.velocityX = 0;
+    this.velocityY = 0;
     this.moveX = 0;
     this.moveY = 0;
     this.facing = "down";
@@ -30,9 +38,27 @@ export class Player extends RectObject {
     this.deliveryTime = null;
   }
 
+  get carryCount() {
+    return this.carriedPotions.length;
+  }
+
+  get canCarryMore() {
+    return this.carriedPotions.length < this.maxCarry;
+  }
+
+  get currentMaxSpeed() {
+    return Math.max(
+      this.minSpeed,
+      this.baseSpeed - this.carriedPotions.length * this.carrySpeedPenalty,
+    );
+  }
+
   resetForLevel(x, y) {
     this.x = x;
     this.y = y;
+    this.speed = this.baseSpeed;
+    this.velocityX = 0;
+    this.velocityY = 0;
     this.moveX = 0;
     this.moveY = 0;
     this.facing = "down";
@@ -49,39 +75,115 @@ export class Player extends RectObject {
     }
   }
 
-  update(dt, input, bounds) {
+  stop() {
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.moveX = 0;
+    this.moveY = 0;
+    this.isMoving = false;
+  }
+
+  clampToBounds(bounds) {
+    const minX = bounds.minX ?? 0;
+    const minY = bounds.minY ?? 0;
+    const maxX = Math.max(minX, bounds.width - this.width);
+    const maxY = Math.max(minY, bounds.height - this.height);
+
+    if (this.x <= minX) {
+      this.x = minX;
+      if (this.velocityX < 0) this.velocityX = 0;
+    } else if (this.x >= maxX) {
+      this.x = maxX;
+      if (this.velocityX > 0) this.velocityX = 0;
+    }
+
+    if (this.y <= minY) {
+      this.y = minY;
+      if (this.velocityY < 0) this.velocityY = 0;
+    } else if (this.y >= maxY) {
+      this.y = maxY;
+      if (this.velocityY > 0) this.velocityY = 0;
+    }
+  }
+
+  updateVelocity(dt, input) {
     const direction = input.getDirection();
     const length = Math.hypot(direction.x, direction.y);
-    this.isMoving = length > 0;
+    const hasInput = length > 0;
 
-    if (this.isMoving) {
-      this.moveX = direction.x / length;
-      this.moveY = direction.y / length;
+    this.speed = this.currentMaxSpeed;
+
+    let targetVx = 0;
+    let targetVy = 0;
+
+    if (hasInput) {
+      const dirX = direction.x / length;
+      const dirY = direction.y / length;
+      targetVx = dirX * this.speed;
+      targetVy = dirY * this.speed;
       if (Math.abs(direction.x) > Math.abs(direction.y)) {
         this.facing = direction.x > 0 ? "right" : "left";
       } else {
         this.facing = direction.y > 0 ? "down" : "up";
       }
+    }
+
+    const rate = hasInput ? this.acceleration : this.deceleration;
+    const maxDelta = rate * dt;
+    const dvx = targetVx - this.velocityX;
+    const dvy = targetVy - this.velocityY;
+    const dvLen = Math.hypot(dvx, dvy);
+
+    if (dvLen <= maxDelta) {
+      this.velocityX = targetVx;
+      this.velocityY = targetVy;
+    } else {
+      const scale = maxDelta / dvLen;
+      this.velocityX += dvx * scale;
+      this.velocityY += dvy * scale;
+    }
+
+    // Clamp to current max speed to prevent overshoot.
+    const speedMag = Math.hypot(this.velocityX, this.velocityY);
+    if (speedMag > this.speed) {
+      const scale = this.speed / speedMag;
+      this.velocityX *= scale;
+      this.velocityY *= scale;
+    } else if (!hasInput && speedMag < 0.5) {
+      this.velocityX = 0;
+      this.velocityY = 0;
+    }
+
+    this.isMoving = Math.hypot(this.velocityX, this.velocityY) > 0;
+    if (this.isMoving) {
+      const mag = Math.hypot(this.velocityX, this.velocityY);
+      this.moveX = this.velocityX / mag;
+      this.moveY = this.velocityY / mag;
     } else {
       this.moveX = 0;
       this.moveY = 0;
     }
+  }
 
-    this.x += this.moveX * this.speed * dt;
-    this.y += this.moveY * this.speed * dt;
-    this.x = Math.max(0, Math.min(bounds.width - this.width, this.x));
-    this.y = Math.max(0, Math.min(bounds.height - this.height, this.y));
+  update(dt, input, bounds) {
+    this.updateVelocity(dt, input);
+    this.x += this.velocityX * dt;
+    this.y += this.velocityY * dt;
+    this.clampToBounds(bounds);
   }
 
   collectPotion(potion) {
+    if (!this.canCarryMore) return false;
     if (!potion.pickUp()) return false;
     this.carriedPotions.push(potion);
+    this.speed = this.currentMaxSpeed;
     return true;
   }
 
   dropPotions() {
     const potions = this.carriedPotions;
     this.carriedPotions = [];
+    this.speed = this.currentMaxSpeed;
     return potions;
   }
 
@@ -91,9 +193,7 @@ export class Player extends RectObject {
     this.facing = Math.abs(dx) > Math.abs(dy)
       ? dx > 0 ? "right" : "left"
       : dy > 0 ? "down" : "up";
-    this.isMoving = false;
-    this.moveX = 0;
-    this.moveY = 0;
+    this.stop();
     this.deliveryTime = 0;
   }
 }

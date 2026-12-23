@@ -67,11 +67,31 @@ export class CollisionSystem {
       const overlapTop = player.y + player.height - wall.y;
       const overlapBottom = wall.y + wall.height - player.y;
       const minimum = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
-      if (minimum === overlapLeft) player.x = wall.x - player.width;
-      if (minimum === overlapRight) player.x = wall.x + wall.width;
-      if (minimum === overlapTop) player.y = wall.y - player.height;
-      if (minimum === overlapBottom) player.y = wall.y + wall.height;
+      if (minimum === overlapLeft) {
+        player.x = wall.x - player.width;
+        if (player.velocityX > 0) player.velocityX = 0;
+      } else if (minimum === overlapRight) {
+        player.x = wall.x + wall.width;
+        if (player.velocityX < 0) player.velocityX = 0;
+      } else if (minimum === overlapTop) {
+        player.y = wall.y - player.height;
+        if (player.velocityY > 0) player.velocityY = 0;
+      } else if (minimum === overlapBottom) {
+        player.y = wall.y + wall.height;
+        if (player.velocityY < 0) player.velocityY = 0;
+      }
     }
+  }
+
+  static moveAndResolve(player, dt, walls, bounds) {
+    // Axis-separated movement prevents corner snagging and keeps wall sliding stable.
+    player.x += player.velocityX * dt;
+    this.resolveWalls(player, walls);
+
+    player.y += player.velocityY * dt;
+    this.resolveWalls(player, walls);
+
+    player.clampToBounds(bounds);
   }
 }
 

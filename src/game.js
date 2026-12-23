@@ -62,9 +62,7 @@ export class Game {
 
   loseLife() {
     this.state = GameState.GAME_OVER;
-    this.player.isMoving = false;
-    this.player.moveX = 0;
-    this.player.moveY = 0;
+    this.player.stop();
   }
 
   dropPotions() {
@@ -97,11 +95,12 @@ export class Game {
     }
     if (this.state === GameState.PLAYING) {
       this.dropNoticeTimer = Math.max(0, this.dropNoticeTimer - dt);
-      this.player.update(dt, this.input, {
+      const bounds = {
         width: this.renderer.logicalWidth,
         height: this.renderer.logicalHeight,
-      });
-      CollisionSystem.resolveWalls(this.player, this.levels.walls);
+      };
+      this.player.updateVelocity(dt, this.input);
+      CollisionSystem.moveAndResolve(this.player, dt, this.levels.walls, bounds);
 
       for (const enemy of this.levels.enemies) {
         enemy.update(dt);
@@ -114,6 +113,11 @@ export class Game {
       if (this.state === GameState.PLAYING) {
         for (const potion of this.levels.potions) {
           if (potion.canPickup && CollisionSystem.intersects(this.player, potion)) {
+            if (!this.player.canCarryMore) {
+              this.dropNotice = `Carry limit reached (${this.player.maxCarry}) — drop potions to pick up more`;
+              this.dropNoticeTimer = 1.5;
+              continue;
+            }
             const firstPickup = !potion.hasBeenCollected;
             if (this.player.collectPotion(potion) && firstPickup) {
               this.score.collectPotion();
