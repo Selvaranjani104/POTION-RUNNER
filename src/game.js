@@ -33,6 +33,9 @@ export class Game {
     this.gameOverReason = "Caught!";
     this.carriedStability = 1;
     this.jostleCooldown = 0;
+    this.particles = [];
+    this.fadeAlpha = 0;
+    this.deliveryRingAge = 0;
   }
 
   start(levelIndex = 0) {
@@ -59,6 +62,27 @@ export class Game {
     this.gameOverReason = "Caught!";
     this.carriedStability = 1;
     this.jostleCooldown = 0;
+    this.particles = [];
+    this.fadeAlpha = 1;
+    this.deliveryRingAge = 0;
+  }
+
+  spawnParticles(x, y, color, count = 10, speed = 90) {
+    for (let i = 0; i < count; i += 1) {
+      if (this.particles.length >= 80) this.particles.shift();
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const mag = speed * (0.45 + Math.random() * 0.65);
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * mag,
+        vy: Math.sin(angle) * mag,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.35,
+        size: 2 + Math.random() * 2.5,
+        color,
+      });
+    }
   }
 
   togglePause() {
@@ -98,6 +122,31 @@ export class Game {
   }
 
   update(dt) {
+    if (this.state === GameState.PLAYING || this.state === GameState.LEVEL_COMPLETE || this.state === GameState.VICTORY) {
+      this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.2);
+      for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+      }
+    }
+    if (this.state === GameState.VICTORY && Math.random() < dt * 8) {
+      const colors = ["#f1df8a", "#a68cff", "#72d9ae", "#ff845d"];
+      this.spawnParticles(
+        120 + Math.random() * (this.renderer.logicalWidth - 240),
+        120 + Math.random() * (this.renderer.logicalHeight - 200),
+        colors[Math.floor(Math.random() * colors.length)],
+        4,
+        75,
+      );
+    }
     if (this.state === GameState.PLAYING || this.state === GameState.LEVEL_COMPLETE) {
       this.player.updateAnimation(dt);
       const stabilityTime = this.levels.current.stabilityTime ?? 0.35;
@@ -177,6 +226,7 @@ export class Game {
             if (this.player.collectPotion(potion) && firstPickup) {
               this.score.collectPotion(index);
               this.audio?.playPickup();
+              this.spawnParticles(potion.centerX, potion.centerY, "#f1df8a", 10, 95);
             }
           }
         });
@@ -201,6 +251,8 @@ export class Game {
             );
           });
           this.player.beginDelivery(this.levels.portal);
+          this.deliveryRingAge = 0;
+          this.spawnParticles(this.levels.portal.centerX, this.levels.portal.centerY, "#f1df8a", 18, 120);
           this.audio?.playDelivery();
           if (this.levels.finished) {
             this.audio?.playVictory();
@@ -212,6 +264,7 @@ export class Game {
         }
       }
     } else if (this.state === GameState.LEVEL_COMPLETE) {
+      this.deliveryRingAge += dt;
       this.levelTransitionTimer -= dt;
       if (this.levelTransitionTimer <= 0) {
         if (this.levels.finished) {
@@ -241,6 +294,35 @@ export class Game {
       this.renderer.drawStabilityWarning(this.player, this.carriedStability, time);
     }
     if (this.player.deliveryTime === null) this.renderer.drawCarriedPotions(this.player);
+
+    // Draw delivery ripple ring & active magical particles
+    const ctx = this.renderer.context;
+    if (this.state === GameState.LEVEL_COMPLETE) {
+      const progress = Math.min(1, this.deliveryRingAge / 1.1);
+      ctx.save();
+      ctx.strokeStyle = "#f1df8a";
+      ctx.globalAlpha = 1 - progress;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(this.levels.portal.centerX, this.levels.portal.centerY, 18 + progress * 90, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (this.particles.length > 0) {
+      ctx.save();
+      for (const p of this.particles) {
+        ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this.fadeAlpha > 0) {
+      ctx.fillStyle = `rgba(9, 6, 23, ${this.fadeAlpha})`;
+      ctx.fillRect(0, 0, this.renderer.logicalWidth, this.renderer.logicalHeight);
+    }
 
     this.renderer.drawHud(
       this.levels.index,
