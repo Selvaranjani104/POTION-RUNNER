@@ -137,6 +137,7 @@ export class ScoreManager {
   reset() {
     this.score = 0;
     this.levelScore = 0;
+    this.scoreAtLevelStart = 0;
     this.levelScores = new Map();
     this.currentLevelIndex = 0;
     this.awardedEvents = new Set();
@@ -146,6 +147,15 @@ export class ScoreManager {
 
   beginLevel(levelIndex = 0) {
     this.currentLevelIndex = levelIndex;
+    this.scoreAtLevelStart = this.score;
+    this.levelScore = 0;
+    this.awardedEvents = new Set();
+    this.dropsInLevel = 0;
+    this.lastBreakdown = null;
+  }
+
+  restartLevelAttempt() {
+    this.score = this.scoreAtLevelStart;
     this.levelScore = 0;
     this.awardedEvents = new Set();
     this.dropsInLevel = 0;

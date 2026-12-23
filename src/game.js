@@ -59,6 +59,7 @@ export class Game {
     this.dropNoticeTimer = 0;
     this.dropNotice = "";
     this.lastDeliveredCount = 0;
+    this.score.restartLevelAttempt();
     this.loadLevel();
     this.state = GameState.PLAYING;
     this.pauseButton.innerHTML = '<span aria-hidden="true">Ⅱ</span><span>Pause</span>';
